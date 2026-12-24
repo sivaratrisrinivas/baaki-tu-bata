@@ -1,6 +1,6 @@
 **Baaki Tu Bata.** One book, two friends, half each.
 
-Live: LIVE_URL_PLACEHOLDER
+Live: https://baaki-tu-bata.vercel.app
 
 Built for the Sarvam Year-End Hackathon, Read More Books track.
 
