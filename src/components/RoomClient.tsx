@@ -575,11 +575,9 @@ export function RoomClient({
           </div>
         ) : null}
 
-        {state.stalledHours >= 24 ? (
-          <p className="soft-note">
-            Stalled 24h+ — Dharna bitha do (Day 3) will sit outside {state.friendName}&apos;s phone here.
-          </p>
-        ) : null}
+        <Link className="secondary action-link" href={`/dharna/${encodeURIComponent(state.id)}`}>
+          Dharna bitha do
+        </Link>
 
         {error ? <p className="notice">{error}</p> : null}
 

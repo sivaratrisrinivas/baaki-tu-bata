@@ -2,6 +2,8 @@
 
 Live: https://baaki-tu-bata.vercel.app
 
+If a reader stalls, the waiting friend can tap **Dharna bitha do**. The characters sit outside the stalled reader's phone and send Telangana Tinglish voice notes.
+
 Built for the Sarvam Year-End Hackathon, Read More Books track.
 
 ## Setup

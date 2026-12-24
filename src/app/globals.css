@@ -450,3 +450,168 @@ a { color: inherit; }
   font-size: 0.82rem;
   color: var(--oxblood);
 }
+
+
+.dharna-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 18px 16px calc(28px + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(circle at 12% 8%, rgba(224, 122, 47, 0.18), transparent 28%),
+    radial-gradient(circle at 90% 12%, rgba(196, 83, 58, 0.16), transparent 26%),
+    #f3eadb;
+}
+
+.dharna-mast {
+  width: min(100%, 26rem);
+  text-align: center;
+  padding: 6px 4px 10px;
+}
+
+.dharna-kicker {
+  margin: 0 0 6px;
+  font-size: 0.76rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--oxblood);
+}
+
+.dharna-title {
+  margin: 0;
+  font-family: var(--font-literata), Literata, serif;
+  font-size: 1.55rem;
+  font-weight: 560;
+  line-height: 1.25;
+}
+
+.dharna-scene {
+  width: min(100%, 26rem);
+  height: auto;
+  display: block;
+  border-radius: 18px;
+  border: 1.4px solid #c9a36a;
+  margin-top: 6px;
+}
+
+.stage-switch {
+  width: min(100%, 26rem);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.stage-switch-label {
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  margin-right: 4px;
+}
+
+.stage-chip {
+  appearance: none;
+  border: 1.3px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  min-height: 36px;
+  min-width: 58px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+}
+
+.stage-chip.on {
+  background: var(--ink);
+  color: #f8f1e6;
+}
+
+.dharna-time {
+  margin: 8px 0 0;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+}
+
+.note-list {
+  width: min(100%, 26rem);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.voice-note {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px;
+  border-radius: 16px;
+  border: 1.2px solid var(--rule);
+  background: #fbf6ee;
+}
+
+.note-play {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--oxblood);
+  color: #f8f1e6;
+  font-size: 0.85rem;
+}
+
+.note-play.on {
+  background: var(--ink);
+}
+
+.note-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.note-speaker {
+  margin: 0 0 4px;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--oxblood);
+}
+
+.note-caption {
+  margin: 0;
+  font-family: var(--font-telugu), "Noto Sans Telugu", sans-serif;
+  font-size: 0.98rem;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.note-bar {
+  margin-top: 8px;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--paper-deep);
+  overflow: hidden;
+}
+
+.note-bar span {
+  display: block;
+  height: 100%;
+  background: var(--oxblood);
+}
+
+.dharna-actions {
+  width: min(100%, 26rem);
+  margin-top: 18px;
+}
+
+.return-note {
+  margin: 4px 0 0;
+  text-align: center;
+  font-family: var(--font-literata), Literata, serif;
+  font-size: 1.02rem;
+  line-height: 1.45;
+}
