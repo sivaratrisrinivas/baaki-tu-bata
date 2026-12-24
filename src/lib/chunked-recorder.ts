@@ -1,4 +1,5 @@
 export type AudioChunk = { blob: Blob; mimeType: string };
+export type RecordingResult = { chunks: AudioChunk[]; playback: AudioChunk | null };
 
 const CHUNK_MS = 25_000;
 const OVERLAP_MS = 1_000;
@@ -35,6 +36,7 @@ export class ChunkedRecorder {
   private stream: MediaStream | null = null;
   private mimeType = "";
   private active: Active[] = [];
+  private fullSlot: Active | null = null;
   private finished: AudioChunk[] = [];
   private timers: number[] = [];
   private startedAt = 0;
@@ -51,7 +53,9 @@ export class ChunkedRecorder {
     this.stopping = false;
     this.finished = [];
     this.active = [];
+    this.fullSlot = null;
     this.nextIndex = 0;
+    this.fullSlot = this.createRecorderSlot(-1);
     this.launch(0);
     this.scheduleRotations();
     this.timers.push(
@@ -66,8 +70,8 @@ export class ChunkedRecorder {
     return Math.min(MAX_MS, Date.now() - this.startedAt);
   }
 
-  private launch(index: number) {
-    if (!this.stream || this.stopping) return;
+  private createRecorderSlot(index: number): Active | null {
+    if (!this.stream || this.stopping) return null;
     const recorder = this.mimeType
       ? new MediaRecorder(this.stream, { mimeType: this.mimeType })
       : new MediaRecorder(this.stream);
@@ -88,11 +92,15 @@ export class ChunkedRecorder {
       };
     });
     recorder.start();
-    this.active.push(slot);
+    return slot;
+  }
+
+  private launch(index: number) {
+    const slot = this.createRecorderSlot(index);
+    if (slot) this.active.push(slot);
   }
 
   private scheduleRotations() {
-    // Start the next recorder 1s before the current one stops, so a word on the boundary is kept.
     for (let n = 1; n < 6; n++) {
       const startNextAt = n * CHUNK_MS - OVERLAP_MS;
       const stopPrevAt = n * CHUNK_MS;
@@ -123,7 +131,7 @@ export class ChunkedRecorder {
     this.nextIndex = Math.max(this.nextIndex, index);
   }
 
-  async stop(): Promise<AudioChunk[]> {
+  async stopWithPlayback(): Promise<RecordingResult> {
     this.stopping = true;
     for (const id of this.timers) window.clearTimeout(id);
     this.timers = [];
@@ -131,13 +139,33 @@ export class ChunkedRecorder {
     for (const slot of pending) {
       if (slot.recorder.state !== "inactive") slot.recorder.stop();
     }
-    const chunks = await Promise.all(pending.map((s) => s.stopped.then((c) => ({ ...c, index: s.index }))));
+    let playbackPromise: Promise<AudioChunk | null> = Promise.resolve(null);
+    if (this.fullSlot) {
+      if (this.fullSlot.recorder.state !== "inactive") this.fullSlot.recorder.stop();
+      playbackPromise = this.fullSlot.stopped.then((c) => (c.blob.size > 0 ? c : null));
+    }
+    const [chunks, playback] = await Promise.all([
+      Promise.all(pending.map((s) => s.stopped.then((c) => ({ ...c, index: s.index })))),
+      playbackPromise,
+    ]);
     for (const chunk of chunks) {
-      if (chunk.blob.size > 0) this.finished[chunk.index] = { blob: chunk.blob, mimeType: chunk.mimeType };
+      if (chunk.blob.size > 0) {
+        this.finished[chunk.index] = { blob: chunk.blob, mimeType: chunk.mimeType };
+      }
     }
     this.active = [];
+    this.fullSlot = null;
     this.stream?.getTracks().forEach((t) => t.stop());
     this.stream = null;
-    return this.finished.filter(Boolean);
+    const finalChunks = this.finished.filter(Boolean);
+    return {
+      chunks: finalChunks,
+      playback: playback ?? finalChunks[0] ?? null,
+    };
+  }
+
+  async stop(): Promise<AudioChunk[]> {
+    const { chunks } = await this.stopWithPlayback();
+    return chunks;
   }
 }
