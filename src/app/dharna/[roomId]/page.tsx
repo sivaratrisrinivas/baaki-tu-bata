@@ -17,28 +17,16 @@ async function loadView(roomId: string) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { roomId } = await params;
   const view = await loadView(roomId).catch(() => null);
-  const title = view
-    ? `${view.stalledName}, Part ${view.part} is waiting`
-    : "Dharna · Baaki Tu Bata";
+  const title = view ? view.stalledName + ", Part " + view.part + " is waiting" : "Dharna · Baaki Tu Bata";
   const description = view
-    ? `The characters are on dharna outside ${view.stalledName}'s phone. Baaki eppudu cheptav?`
-    : "One book, two friends, half each.";
+    ? "The characters are on dharna outside " + view.stalledName + "'s phone. Baaki eppudu cheptav?"
+    : "One book. Half each.";
   return {
     metadataBase: new URL("https://baaki-tu-bata.vercel.app"),
     title,
     description,
-    openGraph: {
-      title,
-      description,
-      url: `/dharna/${roomId}`,
-      siteName: "Baaki Tu Bata",
-      type: "website",
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-    },
+    openGraph: { title, description, url: "/dharna/" + roomId, siteName: "Baaki Tu Bata", type: "website" },
+    twitter: { card: "summary_large_image", title, description },
   };
 }
 
@@ -48,22 +36,15 @@ async function DharnaContent({ params }: Props) {
 
   if (!view) {
     return (
-      <main className="home-shell">
+      <main className="shoji-shell">
         <header className="mast">
           <Logo />
-          <p className="tagline">One book, two friends, half each.</p>
         </header>
-        <section className="card-stage">
-          <p className="part-label">Dharna</p>
-          <h1 className="stage-heading">This dharna link is not valid.</h1>
-          <p className="stage-copy">
-            The link may be incomplete, or the room no longer exists.
-          </p>
-          <div className="action-stack">
-            <Link className="primary action-link" href="/">
-              Start a new reading
-            </Link>
-          </div>
+        <section className="shoji-stage centered">
+          <h1 className="stage-heading">Link not valid.</h1>
+          <Link className="primary full" href="/">
+            Open a new room
+          </Link>
         </section>
       </main>
     );
@@ -97,10 +78,8 @@ export default function DharnaPage(props: Props) {
   return (
     <Suspense
       fallback={
-        <main className="home-shell">
-          <section className="card-stage">
-            <p className="stage-copy">Setting up the dharna…</p>
-          </section>
+        <main className="dharna-shell">
+          <p className="soft-note">Opening…</p>
         </main>
       }
     >

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChunkedRecorder, extensionForMime } from "@/lib/chunked-recorder";
 import type { RoomClientState } from "@/lib/room-view";
 import { Logo } from "./Logo";
-import { InkWaveform, MarginMarks, TornStub } from "./TornPaper";
+import { KintsugiSeam, ShojiDivider, ShojiPresence } from "./Shoji";
 
 type BeatResult = { id: string; probability: number; passed: boolean };
 
@@ -25,7 +25,7 @@ type TellResponse = {
 function formatTime(ms: number) {
   const s = Math.floor(ms / 1000);
   const m = Math.floor(s / 60);
-  return `${m}:${String(s % 60).padStart(2, "0")}`;
+  return m + ":" + String(s % 60).padStart(2, "0");
 }
 
 export function RoomClient({
@@ -39,8 +39,8 @@ export function RoomClient({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [audioDeletedNote, setAudioDeletedNote] = useState("");
+  const [listening, setListening] = useState(false);
 
-  // Telling sub-state
   const [recording, setRecording] = useState(false);
   const [checking, setChecking] = useState(false);
   const [elapsed, setElapsed] = useState(0);
@@ -65,7 +65,7 @@ export function RoomClient({
     setError("");
     try {
       const res = await fetch(
-        `/api/rooms/${encodeURIComponent(state.id)}?k=${encodeURIComponent(token)}`,
+        "/api/rooms/" + encodeURIComponent(state.id) + "?k=" + encodeURIComponent(token),
         { cache: "no-store" },
       );
       const data = (await res.json()) as RoomClientState & { error?: string };
@@ -75,7 +75,7 @@ export function RoomClient({
       }
       setState(data);
     } catch {
-      setError("Could not reach the server.");
+      setError("No connection.");
     } finally {
       setBusy(false);
     }
@@ -85,7 +85,7 @@ export function RoomClient({
     setBusy(true);
     setError("");
     try {
-      const res = await fetch(`/api/rooms/${encodeURIComponent(state.id)}/advance`, {
+      const res = await fetch("/api/rooms/" + encodeURIComponent(state.id) + "/advance", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token, action }),
@@ -102,7 +102,7 @@ export function RoomClient({
       setState(data);
       window.scrollTo({ top: 0, behavior: "instant" });
     } catch {
-      setError("Could not reach the server.");
+      setError("No connection.");
     } finally {
       setBusy(false);
     }
@@ -112,20 +112,20 @@ export function RoomClient({
     setBusy(true);
     setError("");
     try {
-      const res = await fetch(`/api/rooms/${encodeURIComponent(state.id)}/accept`, {
+      const res = await fetch("/api/rooms/" + encodeURIComponent(state.id) + "/accept", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token }),
       });
       const data = (await res.json()) as RoomClientState & { error?: string };
       if (!res.ok) {
-        setError(data.error || "Could not accept telling.");
+        setError(data.error || "Could not accept.");
         return;
       }
       setState(data);
       window.scrollTo({ top: 0, behavior: "instant" });
     } catch {
-      setError("Could not reach the server.");
+      setError("No connection.");
     } finally {
       setBusy(false);
     }
@@ -136,17 +136,17 @@ export function RoomClient({
     setError("");
     try {
       const res = await fetch(
-        `/api/rooms/${encodeURIComponent(state.id)}/audio?k=${encodeURIComponent(token)}`,
+        "/api/rooms/" + encodeURIComponent(state.id) + "/audio?k=" + encodeURIComponent(token),
         { method: "DELETE" },
       );
       if (!res.ok) {
-        setError("Could not delete audio right now.");
+        setError("Could not delete audio.");
         return;
       }
-      setAudioDeletedNote("All recordings for this room have been deleted.");
+      setAudioDeletedNote("Audio deleted.");
       await refreshState();
     } catch {
-      setError("Could not reach the server.");
+      setError("No connection.");
     } finally {
       setBusy(false);
     }
@@ -168,21 +168,21 @@ export function RoomClient({
     }
     blobs.forEach((chunk, i) => {
       const ext = extensionForMime(chunk.mimeType);
-      form.append("chunks", chunk.blob, chunk.name ?? `chunk-${i}.${ext}`);
+      form.append("chunks", chunk.blob, chunk.name ?? "chunk-" + i + "." + ext);
     });
     if (playback) {
       const ext = extensionForMime(playback.mimeType);
-      form.append("playback", playback.blob, playback.name ?? `telling.${ext}`);
+      form.append("playback", playback.blob, playback.name ?? "telling." + ext);
     }
 
     try {
-      const res = await fetch(`/api/rooms/${encodeURIComponent(state.id)}/tell`, {
+      const res = await fetch("/api/rooms/" + encodeURIComponent(state.id) + "/tell", {
         method: "POST",
         body: form,
       });
       const data = (await res.json()) as TellResponse;
       if (!res.ok) {
-        setTellMessage(data.error || "The check could not run. Try again.");
+        setTellMessage(data.error || "Check failed. Try again.");
         return;
       }
 
@@ -190,11 +190,14 @@ export function RoomClient({
       transcriptRef.current = data.transcript || transcriptRef.current;
 
       if (data.unlocked) {
+        if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+          navigator.vibrate?.(18);
+        }
         setAdding(false);
         setTellMessage(
           data.finished
-            ? "You both finished the book. All recordings have been deleted."
-            : `Part ${data.nextPart} unlocked for ${state.friendName}.`,
+            ? "Book finished. Audio deleted."
+            : "Part " + data.nextPart + " unlocked for " + state.friendName + ".",
         );
       } else {
         setAdding(!data.empty);
@@ -206,7 +209,7 @@ export function RoomClient({
         }));
       }
     } catch {
-      setTellMessage("Could not reach the server. Check your connection and try again.");
+      setTellMessage("No connection. Try again.");
     } finally {
       setChecking(false);
     }
@@ -223,7 +226,7 @@ export function RoomClient({
     }
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setMicBlocked(true);
-      setTellMessage("This browser cannot record audio here.");
+      setTellMessage("Mic unavailable here.");
       return;
     }
 
@@ -242,7 +245,7 @@ export function RoomClient({
     } catch {
       recorderRef.current = null;
       setMicBlocked(true);
-      setTellMessage("Microphone access was denied. Allow mic access in browser settings and try again.");
+      setTellMessage("Allow mic access and try again.");
     }
   }
 
@@ -258,7 +261,7 @@ export function RoomClient({
     setRecording(false);
     const { chunks, playback } = await recorder.stopWithPlayback();
     if (durationMs < 1500 || chunks.length === 0) {
-      setTellMessage("Didn't catch any voice — try speaking a bit closer for at least 2 seconds.");
+      setTellMessage("Speak for at least 2 seconds.");
       return;
     }
     await submitTelling(chunks, playback, append);
@@ -276,49 +279,40 @@ export function RoomClient({
       await submitTelling([item], item, false);
     } catch {
       setChecking(false);
-      setTellMessage("Could not load the sample telling.");
+      setTellMessage("Sample unavailable.");
     }
   }
 
-  const footer = (
+  const footer = state.hasAnyAudio || audioDeletedNote ? (
     <footer className="room-foot">
-      <p className="privacy">
-        Recordings are sent to Sarvam for transcription. Audio is deleted when you finish, or anytime below.
-      </p>
       {audioDeletedNote ? <p className="privacy-ok">{audioDeletedNote}</p> : null}
       {state.hasAnyAudio ? (
-        <button
-          className="text-btn quiet"
-          type="button"
-          disabled={busy}
-          onClick={() => void deleteAudio()}
-        >
+        <button className="text-btn quiet" type="button" disabled={busy} onClick={() => void deleteAudio()}>
           Delete audio
         </button>
       ) : null}
     </footer>
-  );
+  ) : null;
 
   // 1. FINISHED
   if (state.phase === "finished") {
     return (
-      <main className="home-shell">
+      <main className="shoji-shell">
         <header className="mast compact">
           <Logo />
         </header>
-        <section className="card-stage">
-          <p className="part-label">All 6 parts complete</p>
-          <h1 className="stage-heading">You both finished the book.</h1>
+        <section className="shoji-stage centered">
+          <KintsugiSeam filled={[true, true, true, true, true]} />
+          <h1 className="stage-heading">Book finished.</h1>
           <p className="stage-copy">
-            {state.myName} and {state.friendName} made it through {state.bookTitle} half each. Every recording from this room has been deleted.
+            {state.myName} &amp; {state.friendName} · all 6 parts done. Audio deleted.
           </p>
           <div className="action-stack">
-            <Link className="primary action-link" href="/">
-              Start another reading
+            <Link className="primary full" href="/">
+              Read another
             </Link>
           </div>
         </section>
-        {footer}
       </main>
     );
   }
@@ -327,28 +321,20 @@ export function RoomClient({
   if (state.isMyTurn && state.phase === "reading" && state.part) {
     return (
       <main className="reader">
-        <header className="mast">
+        <header className="reader-top">
           <Logo />
-          <p className="tagline">
-            {state.myName} &amp; {state.friendName}
-          </p>
         </header>
         <article className="story">
-          <p className="part-label">
-            Part {state.part.number} of {state.totalParts} · {state.myName}&apos;s half
-          </p>
+          <p className="eyebrow">Part {state.part.number} of {state.totalParts} · {state.myName}</p>
           <h1 className="story-title">{state.part.title}</h1>
           {state.part.paragraphs.map((p, i) => (
             <p key={i}>{p}</p>
           ))}
           {state.part.number < state.totalParts ? (
-            <TornStub
-              label={`Part ${state.part.number + 1} · Torn out for ${state.friendName}`}
-              sublabel={`Only ${state.friendName} has these pages. Tell Part ${state.part.number} to unlock them.`}
-            />
+            <ShojiDivider label={"Part " + (state.part.number + 1) + " · Behind " + state.friendName + "'s screen"} />
           ) : null}
         </article>
-        {error ? <p className="notice center-notice">{error}</p> : null}
+        {error ? <p className="notice">{error}</p> : null}
         <div className="dock">
           <button
             className="primary"
@@ -356,7 +342,7 @@ export function RoomClient({
             disabled={busy}
             onClick={() => void advance("start_telling")}
           >
-            {busy ? "Opening…" : "I've finished"}
+            {busy ? "Opening…" : "Tell " + state.friendName}
           </button>
         </div>
         {footer}
@@ -368,34 +354,34 @@ export function RoomClient({
   if (state.isMyTurn && state.phase === "listening") {
     const audioSrc =
       state.incomingTelling && state.incomingTelling.hasAudio
-        ? `/api/rooms/${encodeURIComponent(state.id)}/audio/${encodeURIComponent(state.incomingTelling.id)}?k=${encodeURIComponent(token)}`
+        ? "/api/rooms/" + encodeURIComponent(state.id) + "/audio/" + encodeURIComponent(state.incomingTelling.id) + "?k=" + encodeURIComponent(token)
         : null;
 
     return (
-      <main className="home-shell">
+      <main className="shoji-shell">
         <header className="mast compact">
           <Logo />
         </header>
-        <section className="card-stage">
-          <p className="part-label">
-            Part {state.currentPart - 1} told · Part {state.currentPart} ready
-          </p>
+        <section className="shoji-stage centered">
           <h1 className="stage-heading">
-            {state.friendName} ne bata diya. Ab teri baari.
+            {state.friendName} told Part {state.currentPart - 1}.
           </h1>
-          <p className="stage-copy">
-            Listen to {state.friendName}&apos;s telling of Part {state.currentPart - 1}, then open your next half.
-          </p>
 
           {audioSrc ? (
-            <div className="audio-card">
-              <InkWaveform playing={false} progress={0.45} />
-              <audio className="audio-player" controls playsInline preload="metadata" src={audioSrc} />
-            </div>
+            <ShojiPresence playing={listening}>
+              <audio
+                className="audio-player"
+                controls
+                playsInline
+                preload="metadata"
+                src={audioSrc}
+                onPlay={() => setListening(true)}
+                onPause={() => setListening(false)}
+                onEnded={() => setListening(false)}
+              />
+            </ShojiPresence>
           ) : (
-            <p className="notice">
-              {state.friendName}&apos;s audio was already deleted, so you can go straight to Part {state.currentPart}.
-            </p>
+            <p className="soft-note">Audio deleted. Go straight to Part {state.currentPart}.</p>
           )}
 
           {error ? <p className="notice">{error}</p> : null}
@@ -407,7 +393,7 @@ export function RoomClient({
               disabled={busy}
               onClick={() => void advance("start_reading")}
             >
-              {busy ? "Opening…" : `I've listened — open Part ${state.currentPart}`}
+              {busy ? "Opening…" : "Open Part " + state.currentPart}
             </button>
           </div>
         </section>
@@ -418,117 +404,92 @@ export function RoomClient({
 
   // 4. YOUR TURN — TELLING
   if (state.isMyTurn && state.phase === "telling") {
-    const filled = tellResult ? tellResult.beats.filter((b) => b.passed).length : 0;
+    const filledCount = tellResult ? tellResult.beats.filter((b) => b.passed).length : 0;
     const unlocked = Boolean(tellResult?.unlocked);
     const waTurnText = tellResult?.finished
-      ? `We just finished ${state.bookTitle} on Baaki Tu Bata!`
-      : `I told my half of ${state.bookTitle}. Part ${tellResult?.nextPart ?? state.currentPart + 1} is unlocked for you on Baaki Tu Bata!`;
-    const waTurnHref = `https://wa.me/?text=${encodeURIComponent(waTurnText)}`;
+      ? "We finished " + state.bookTitle + " on Baaki Tu Bata!"
+      : "Part " + (tellResult?.nextPart ?? state.currentPart + 1) + " is unlocked for you on Baaki Tu Bata!";
+    const waTurnHref = "https://wa.me/?text=" + encodeURIComponent(waTurnText);
 
     return (
-      <main className="teller">
+      <main className={recording ? "shoji-shell lantern-lit" : "shoji-shell"}>
         <header className="mast compact">
           <Logo />
         </header>
 
-        <p className="part-label teller-part">
-          Tell {state.friendName} Part {state.currentPart}
-        </p>
+        <section className="shoji-stage centered">
+          <h1 className="stage-heading">
+            {unlocked
+              ? tellResult?.finished
+                ? "Book finished."
+                : "Part " + tellResult?.nextPart + " unlocked for " + state.friendName + "."
+              : "Tell " + state.friendName + " Part " + state.currentPart}
+          </h1>
 
-        <MarginMarks filled={[0, 1, 2, 3, 4].map((i) => i < filled)} />
+          <KintsugiSeam filled={[0, 1, 2, 3, 4].map((i) => i < filledCount)} />
 
-        <section className="stage">
           {!unlocked ? (
-            <div className="record-block">
-              <button
-                className={recording ? "record live" : "record"}
-                type="button"
-                disabled={checking}
-                aria-label={recording ? "Stop recording" : "Start recording"}
-                onClick={() => {
-                  if (recording) void finishRecording();
-                  else void startRecording(adding && Boolean(transcriptRef.current));
-                }}
-              >
-                <span className="record-core" />
-              </button>
-              <p className="timer" aria-live="polite">
-                {recording ? (
-                  <>
-                    <span className="rec-dot" />
-                    {formatTime(elapsed)}
-                  </>
-                ) : checking ? (
-                  "Checking…"
-                ) : adding ? (
-                  "Tap to add the missing bit"
-                ) : (
-                  "Tap to tell"
-                )}
-              </p>
-            </div>
+            <>
+              <div className="record-block">
+                <button
+                  className={recording ? "record live" : "record"}
+                  type="button"
+                  disabled={checking}
+                  aria-label={recording ? "Stop recording" : "Start recording"}
+                  onClick={() => {
+                    if (recording) void finishRecording();
+                    else void startRecording(adding && Boolean(transcriptRef.current));
+                  }}
+                >
+                  <span className="record-core" />
+                </button>
+                <p className="timer" aria-live="polite">
+                  {recording ? (
+                    <>
+                      <span className="rec-dot" />
+                      {formatTime(elapsed)}
+                    </>
+                  ) : checking ? (
+                    "Checking…"
+                  ) : adding ? (
+                    "Add the missing bit"
+                  ) : (
+                    "Tap to tell"
+                  )}
+                </p>
+              </div>
+
+              {tellMessage ? <p className="whisper">{tellMessage}</p> : null}
+              {error ? <p className="notice">{error}</p> : null}
+
+              {state.myAttemptCount >= 3 ? (
+                <p className="soft-note">
+                  3 tries done. {state.friendName} can accept your telling now.
+                </p>
+              ) : null}
+
+              {state.currentPart === 1 && (micBlocked || !tellResult) ? (
+                <button
+                  className={micBlocked ? "text-btn" : "text-btn quiet"}
+                  type="button"
+                  disabled={checking || recording}
+                  onClick={() => void usePart1Sample()}
+                >
+                  Play sample telling
+                </button>
+              ) : null}
+            </>
           ) : (
             <div className="action-stack">
-              <p className="stage-heading compact-heading">
-                {tellResult?.finished
-                  ? "Finished!"
-                  : `Part ${tellResult?.nextPart} unlocked for ${state.friendName}`}
-              </p>
-              <a
-                className="primary action-link"
-                href={waTurnHref}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
+              <a className="primary full" href={waTurnHref} target="_blank" rel="noopener noreferrer">
                 Tell {state.friendName} on WhatsApp
               </a>
-              <button
-                className="text-btn"
-                type="button"
-                disabled={busy}
-                onClick={() => void refreshState()}
-              >
-                {tellResult?.finished ? "See final screen" : "Go to waiting screen"}
+              <button className="text-btn quiet" type="button" disabled={busy} onClick={() => void refreshState()}>
+                {tellResult?.finished ? "Finish" : "Waiting screen"}
               </button>
             </div>
           )}
-
-          {tellMessage && !unlocked ? <p className="notice">{tellMessage}</p> : null}
-          {error ? <p className="notice">{error}</p> : null}
-
-          {!unlocked && state.myAttemptCount >= 3 ? (
-            <p className="soft-note">
-              3 tries done. {state.friendName} can now accept your telling from their link if they&apos;ve got the gist.
-            </p>
-          ) : null}
-
-          {!unlocked && state.currentPart === 1 && (micBlocked || !tellResult) ? (
-            <button
-              className={micBlocked ? "text-btn" : "text-btn quiet"}
-              type="button"
-              disabled={checking || recording}
-              onClick={() => void usePart1Sample()}
-            >
-              Play sample telling
-            </button>
-          ) : null}
         </section>
-
-        {tellResult ? (
-          <details className="debug">
-            <summary>Check details</summary>
-            <p className="debug-transcript">{tellResult.transcript || "(empty)"}</p>
-            <ul>
-              {tellResult.beats.map((beat) => (
-                <li key={beat.id}>
-                  <span>{beat.id}</span>
-                  <span>{beat.probability.toFixed(4)}</span>
-                  <span>{beat.passed ? "pass" : "miss"}</span>
-                </li>
-              ))}
-            </ul>
-          </details>
-        ) : null}
 
         {footer}
       </main>
@@ -536,79 +497,50 @@ export function RoomClient({
   }
 
   // 5. FRIEND'S TURN — WAITING
-  const waNudgeText = `Hey ${state.friendName}, I'm waiting on your half of ${state.bookTitle} (Part ${state.currentPart}). Baaki tu bata!`;
-  const waNudgeHref = `https://wa.me/?text=${encodeURIComponent(waNudgeText)}`;
+  const waNudgeText = "Hey " + state.friendName + ", waiting on Part " + state.currentPart + ". Baaki tu bata!";
+  const waNudgeHref = "https://wa.me/?text=" + encodeURIComponent(waNudgeText);
   const friendAudioSrc =
     state.canAcceptFriendTelling && state.latestFriendTelling?.hasAudio
-      ? `/api/rooms/${encodeURIComponent(state.id)}/audio/${encodeURIComponent(state.latestFriendTelling.id)}?k=${encodeURIComponent(token)}`
+      ? "/api/rooms/" + encodeURIComponent(state.id) + "/audio/" + encodeURIComponent(state.latestFriendTelling.id) + "?k=" + encodeURIComponent(token)
       : null;
 
   return (
-    <main className="home-shell">
+    <main className="shoji-shell">
       <header className="mast compact">
         <Logo />
       </header>
 
-      <section className="card-stage">
-        <p className="part-label">
-          Part {state.currentPart} of {state.totalParts}
-        </p>
+      <section className="shoji-stage centered">
         <h1 className="stage-heading">Waiting on {state.friendName}</h1>
-        <p className="stage-copy">
-          {state.friendName} is {state.phase === "listening" ? "listening to your telling" : state.phase === "telling" ? `telling Part ${state.currentPart}` : `reading Part ${state.currentPart}`}. Your next half opens as soon as they finish.
-        </p>
+
+        <ShojiDivider label={"Part " + state.currentPart + " · Behind " + state.friendName + "'s screen"} />
 
         {state.canAcceptFriendTelling ? (
           <div className="escape-card">
-            <p className="escape-title">
-              {state.friendName} has tried {state.latestFriendTelling?.attemptNumber ?? 3} times
-            </p>
-            <p className="soft-note">
-              Listen to their latest recording and accept it anyway if you&apos;ve got the gist.
-            </p>
+            <p className="soft-note">{state.friendName} tried 3 times.</p>
             {friendAudioSrc ? (
               <audio className="audio-player" controls playsInline preload="metadata" src={friendAudioSrc} />
             ) : null}
-            <button
-              className="primary full"
-              type="button"
-              disabled={busy}
-              onClick={() => void acceptFriendTelling()}
-            >
-              {busy ? "Accepting…" : `Accept ${state.friendName}'s telling anyway`}
+            <button className="primary full" type="button" disabled={busy} onClick={() => void acceptFriendTelling()}>
+              {busy ? "Accepting…" : "Accept " + state.friendName + "'s telling"}
             </button>
           </div>
         ) : null}
 
-        <TornStub
-          label={`Part ${state.currentPart} · With ${state.friendName}`}
-          sublabel="Your next pages stay torn out until their voice note arrives."
-        />
-
-        <Link className="secondary action-link" href={`/dharna/${encodeURIComponent(state.id)}`}>
-          Dharna bitha do
-        </Link>
-
         {error ? <p className="notice">{error}</p> : null}
 
         <div className="action-stack">
-          <button
-            className="primary full"
-            type="button"
-            disabled={busy}
-            onClick={() => void refreshState()}
-          >
+          <button className="primary full" type="button" disabled={busy} onClick={() => void refreshState()}>
             {busy ? "Checking…" : "Check again"}
           </button>
-
-          <a
-            className="secondary action-link"
-            href={waNudgeHref}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Nudge {state.friendName} on WhatsApp
-          </a>
+          <div className="quiet-row">
+            <Link className="text-btn" href={"/dharna/" + encodeURIComponent(state.id)}>
+              Start a dharna
+            </Link>
+            <a className="text-btn quiet" href={waNudgeHref} target="_blank" rel="noopener noreferrer">
+              Nudge on WhatsApp
+            </a>
+          </div>
         </div>
       </section>
 

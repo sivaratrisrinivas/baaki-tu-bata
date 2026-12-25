@@ -6,7 +6,7 @@ import { ChunkedRecorder, extensionForMime, type AudioChunk } from "@/lib/chunke
 import { DharnaScene } from "./DharnaScene";
 import { FreshLine } from "./FreshLine";
 import { Logo } from "./Logo";
-import { InkWaveform, MarginMarks, TornStub } from "./TornPaper";
+import { KintsugiSeam, KintsugiStepBar, ShojiDivider, ShojiPresence } from "./Shoji";
 import type { DharnaNote } from "./DharnaClient";
 
 type Step = 1 | 2 | 3 | 4;
@@ -28,7 +28,7 @@ function formatTime(ms: number) {
   const total = Math.floor(ms / 1000);
   const m = Math.floor(total / 60);
   const s = total % 60;
-  return `${m}:${s.toString().padStart(2, "0")}`;
+  return m + ":" + s.toString().padStart(2, "0");
 }
 
 export function TrialClient({
@@ -44,7 +44,6 @@ export function TrialClient({
 }) {
   const [step, setStep] = useState<Step>(1);
 
-  // Step 2: Spoken check
   const [recording, setRecording] = useState(false);
   const [checking, setChecking] = useState(false);
   const [elapsed, setElapsed] = useState(0);
@@ -60,13 +59,11 @@ export function TrialClient({
   const tickRef = useRef<number | null>(null);
   const transcriptRef = useRef("");
 
-  // Step 3: Ravi's Part 2 voice note
   const [raviPlaying, setRaviPlaying] = useState(false);
   const [raviProgress, setRaviProgress] = useState(0);
   const [raviError, setRaviError] = useState("");
   const raviAudioRef = useRef<HTMLAudioElement | null>(null);
 
-  // Step 4: Dharna
   const [stage, setStage] = useState<Stage>(1);
   const [showLockScreen, setShowLockScreen] = useState(false);
   const [playingId, setPlayingId] = useState<string | null>(null);
@@ -110,7 +107,7 @@ export function TrialClient({
     const form = new FormData();
     chunks.forEach((chunk, i) => {
       const ext = extensionForMime(chunk.mimeType || chunk.blob.type);
-      form.append("chunks", chunk.blob, `chunk-${String(i).padStart(2, "0")}.${ext}`);
+      form.append("chunks", chunk.blob, "chunk-" + String(i).padStart(2, "0") + "." + ext);
     });
     form.append("partNumber", "1");
     if (previousTranscript) form.append("previousTranscript", previousTranscript);
@@ -119,12 +116,12 @@ export function TrialClient({
       const res = await fetch("/api/check-telling", { method: "POST", body: form });
       const data = (await res.json()) as CheckResult & { error?: string };
       if (!res.ok || data.error) {
-        setCheckError(data.error || "The check could not run. Try again.");
+        setCheckError(data.error || "Check failed. Try again.");
         return;
       }
 
       if (data.empty) {
-        setMessage("Didn't catch any voice — try speaking a bit closer.");
+        setMessage("No voice caught. Try speaking closer.");
         return;
       }
 
@@ -134,6 +131,9 @@ export function TrialClient({
       setFilled([false, false, false, false, false]);
       scores.forEach((beat, i) => {
         window.setTimeout(() => {
+          if (beat.passed && typeof navigator !== "undefined" && "vibrate" in navigator) {
+            navigator.vibrate?.(10);
+          }
           setFilled((prev) => {
             const copy = [...prev];
             copy[i] = Boolean(beat.passed);
@@ -150,7 +150,7 @@ export function TrialClient({
         setMessage(data.nudge || "Tell a little more of what happened.");
       }
     } catch {
-      setCheckError("Could not reach the server. Check your connection and try again.");
+      setCheckError("No connection. Try again.");
     } finally {
       setChecking(false);
     }
@@ -175,7 +175,7 @@ export function TrialClient({
       typeof MediaRecorder === "undefined"
     ) {
       setMicBlocked(true);
-      setMessage("This browser cannot record audio here. Tap a sample telling below.");
+      setMessage("Mic unavailable. Use a sample below.");
       return;
     }
 
@@ -193,7 +193,7 @@ export function TrialClient({
     } catch {
       recorderRef.current = null;
       setMicBlocked(true);
-      setMessage("Microphone is blocked. Tap a sample telling below to run the live check.");
+      setMessage("Mic blocked. Tap a sample below.");
     }
   }
 
@@ -209,7 +209,7 @@ export function TrialClient({
     setRecording(false);
     const chunks = await recorder.stop();
     if (durationMs < 1500 || chunks.length === 0) {
-      setMessage("Didn't catch any voice — try speaking a bit closer for at least 2 seconds.");
+      setMessage("Speak for at least 2 seconds.");
       return;
     }
     await sendChunks(chunks, asAddition ? transcriptRef.current : "");
@@ -232,7 +232,7 @@ export function TrialClient({
       await sendChunks([{ blob, mimeType: blob.type || "audio/mpeg" }], "");
     } catch {
       setChecking(false);
-      setCheckError("Could not load the sample audio. Try again.");
+      setCheckError("Could not load sample. Try again.");
     }
   }
 
@@ -254,14 +254,14 @@ export function TrialClient({
         setRaviPlaying(false);
       };
       audio.onerror = () => {
-        setRaviError("Voice note did not play. Tap again.");
+        setRaviError("Could not play. Tap again.");
         setRaviPlaying(false);
       };
       raviAudioRef.current = audio;
     }
     setRaviPlaying(true);
     void raviAudioRef.current.play().catch(() => {
-      setRaviError("Tap play again to hear Ravi's voice note.");
+      setRaviError("Tap play again.");
       setRaviPlaying(false);
     });
   }
@@ -279,7 +279,7 @@ export function TrialClient({
       dharnaAudioRef.current = null;
     }
     setPlayingId(note.id);
-    const audio = new Audio(`/audio/dharna/${note.id}.mp3`);
+    const audio = new Audio("/audio/dharna/" + note.id + ".mp3");
     dharnaAudioRef.current = audio;
     audio.ontimeupdate = () => {
       if (!audio.duration || !Number.isFinite(audio.duration)) return;
@@ -291,84 +291,67 @@ export function TrialClient({
       dharnaAudioRef.current = null;
     };
     audio.onerror = () => {
-      setDharnaError("Voice note did not play. Tap again.");
+      setDharnaError("Could not play. Tap again.");
       setPlayingId(null);
     };
     void audio.play().catch(() => {
-      setDharnaError("Tap play again to hear the voice note.");
+      setDharnaError("Tap play again.");
       setPlayingId(null);
     });
   }
-
-  const stepBar = (
-    <div className="trial-steps" aria-label={`Step ${step} of 4`}>
-      {([1, 2, 3, 4] as Step[]).map((n) => (
-        <span key={n} className={n <= step ? "trial-dot on" : "trial-dot"} />
-      ))}
-    </div>
-  );
 
   // STEP 1: Read your half
   if (step === 1) {
     return (
       <main className="reader">
-        <header className="mast compact">
+        <header className="reader-top">
           <Logo />
-          {stepBar}
-          <p className="tagline">You have half this story. Ravi has the other half.</p>
+          <KintsugiStepBar step={1} />
         </header>
 
         <article className="story">
-          <p className="part-label">Step 1 of 4 · Part 1 (your half)</p>
+          <p className="eyebrow">Part 1 · Your half</p>
           <h1 className="story-title">{partTitle}</h1>
           {excerpt.map((p, i) => (
             <p key={i}>{p}</p>
           ))}
-          <TornStub
-            label="Part 2 · Torn out for Ravi"
-            sublabel="Only Ravi has these pages. Tell Part 1 to hear his voice."
-          />
+          <ShojiDivider label="Part 2 · Behind Ravi's screen" />
         </article>
 
         <div className="dock">
           <button className="primary" type="button" onClick={() => goToStep(2)}>
-            Tell your friend
+            Tell Ravi
           </button>
         </div>
       </main>
     );
   }
 
-  // STEP 2: Spoken check
+  // STEP 2: Tell aloud
   if (step === 2) {
     const unlocked = Boolean(result?.unlocked);
     return (
-      <main className="teller">
+      <main className={recording ? "shoji-shell lantern-lit" : "shoji-shell"}>
         <header className="mast compact">
           <Logo />
-          {stepBar}
+          <KintsugiStepBar step={2} />
         </header>
 
-        <p className="part-label teller-part">Step 2 of 4 · Tell Part 1 aloud</p>
+        <section className="shoji-stage centered">
+          <h1 className="stage-heading">
+            {unlocked ? "Part 2 unlocked for Ravi." : "Tell Ravi Part 1"}
+          </h1>
 
-        <MarginMarks filled={filled} />
+          <KintsugiSeam filled={filled} />
 
-        <section className="stage">
           {unlocked ? (
-            <>
-              <h1 className="stage-heading">Part 2 unlocked for Ravi.</h1>
-              <p className="stage-copy">
-                You covered {result?.passed ?? 5} of 5 story beats. Now hear Ravi&apos;s half.
-              </p>
-              <button className="primary" type="button" onClick={() => goToStep(3)}>
+            <div className="action-stack">
+              <button className="primary full" type="button" onClick={() => goToStep(3)}>
                 Hear Ravi&apos;s half
               </button>
-            </>
+            </div>
           ) : (
             <>
-              <p className="stage-copy">
-                Speak in English, Tinglish, or Hindi — or run a live sample check below.
-              </p>
               <div className="record-block">
                 <button
                   className={recording ? "record live" : "record"}
@@ -394,17 +377,19 @@ export function TrialClient({
                       : sampleMode === "pass"
                         ? "Checking sample…"
                         : "Checking…"
+                  ) : adding ? (
+                    "Add the missing bit"
                   ) : (
                     "Tap to tell"
                   )}
                 </p>
               </div>
 
-              {message ? <p className="notice">{message}</p> : null}
+              {message ? <p className="whisper">{message}</p> : null}
 
               {checkError ? (
                 <div className="error-banner" role="alert">
-                  <p>{checkError}</p>
+                  <p className="notice">{checkError}</p>
                   <button
                     className="text-btn"
                     type="button"
@@ -418,7 +403,7 @@ export function TrialClient({
                 </div>
               ) : null}
 
-              <div className="trial-sample-row">
+              <div className="quiet-row">
                 <button
                   className={micBlocked ? "secondary" : "text-btn"}
                   type="button"
@@ -439,36 +424,24 @@ export function TrialClient({
             </>
           )}
         </section>
-
-        <footer className="room-foot">
-          <p className="privacy">
-            Live Sarvam check: Saaras v4 transcription, Sarvam Prism 5-beat check, Sarvam 105B nudge.
-          </p>
-        </footer>
       </main>
     );
   }
 
-  // STEP 3: Hear Ravi's Part 2 voice note (voice only, zero written summary)
+  // STEP 3: Hear Ravi behind the shoji screen
   if (step === 3) {
     const pct = Math.round(raviProgress * 100);
     return (
-      <main className="home-shell">
+      <main className="shoji-shell">
         <header className="mast compact">
           <Logo />
-          {stepBar}
+          <KintsugiStepBar step={3} />
         </header>
 
-        <section className="card-stage">
-          <p className="part-label">Step 3 of 4 · Part 2 · Ravi (AI demo friend)</p>
-          <h1 className="stage-heading">Hear your friend&apos;s half.</h1>
-          <p className="stage-copy">
-            No written summary. The only way to know Part 2 is Ravi&apos;s voice note.
-          </p>
+        <section className="shoji-stage centered">
+          <h1 className="stage-heading">Ravi told Part 2.</h1>
 
-          <InkWaveform playing={raviPlaying} progress={raviProgress} />
-
-          <div className="voice-note friend-note-card">
+          <ShojiPresence playing={raviPlaying}>
             <button
               type="button"
               className={raviPlaying ? "note-play on" : "note-play"}
@@ -478,25 +451,18 @@ export function TrialClient({
               {raviPlaying ? "❚❚" : "▶"}
             </button>
             <div className="note-body">
-              <p className="note-speaker">Ravi · Telangana Tinglish · 21s</p>
-              <p className="soft-note">
-                {raviPlaying
-                  ? "Playing Part 2…"
-                  : pct >= 99
-                    ? "Played. Tap to replay."
-                    : "Tap play to hear what happened to Julia."}
-              </p>
+              <p className="note-speaker">Ravi · Part 2 · 21s</p>
               <div className="note-bar" aria-hidden="true">
-                <span style={{ width: `${pct}%` }} />
+                <span style={{ width: pct + "%" }} />
               </div>
             </div>
-          </div>
+          </ShojiPresence>
 
           {raviError ? <p className="notice">{raviError}</p> : null}
 
           <div className="action-stack">
             <button className="primary full" type="button" onClick={() => goToStep(4)}>
-              What if you stall on Part 3?
+              What if you stall?
             </button>
           </div>
         </section>
@@ -504,20 +470,18 @@ export function TrialClient({
     );
   }
 
-  // STEP 4: Dharna preview + CTA back to /
+  // STEP 4: Shadow-Puppet Shoji Dharna
   const visibleNotes = notes.filter((n) => n.stage === stage);
   return (
     <main className="dharna-shell">
       <header className="dharna-mast">
-        {stepBar}
-        <p className="dharna-kicker">Step 4 of 4 · Living Margin · Day {stage}</p>
-        <h1 className="dharna-title">Part 3 aagipoyindi. Characters are on dharna.</h1>
+        <KintsugiStepBar step={4} />
+        <h1 className="dharna-title">Part 3 aagipoyindi. Dharna shuru.</h1>
       </header>
 
       <DharnaScene stage={stage} placards={placards} />
 
-      <div className="stage-switch" role="group" aria-label="Fast-forward stage">
-        <span className="stage-switch-label">Fast-forward</span>
+      <div className="stage-switch" role="group" aria-label="Dharna hour">
         {([1, 2, 3] as Stage[]).map((value) => (
           <button
             key={value}
@@ -534,41 +498,20 @@ export function TrialClient({
         ))}
       </div>
 
-      <div className="dharna-meta-row">
-        <p className="dharna-time">Characters climbed out of Part 3&apos;s margin</p>
-        <button
-          type="button"
-          className="text-btn quiet lock-toggle"
-          aria-expanded={showLockScreen}
-          onClick={() => setShowLockScreen((prev) => !prev)}
-        >
-          {showLockScreen ? "Hide lock screen" : "Lock Screen preview"}
-        </button>
-      </div>
-
       {showLockScreen ? (
-        <aside className="lockscreen-peek" aria-label="Lock Screen Live Activity preview">
+        <aside className="lockscreen-peek" aria-label="Lock Screen preview">
           <div className="lock-top">
-            <span className="lock-time">9:41</span>
-            <span className="lock-badge">Live Activity · Day {stage}</span>
+            <span>9:41</span>
+            <span>Day {stage}</span>
           </div>
           <div className="lock-pill">
-            <div className="lock-avatar" aria-hidden="true">
-              {stage === 3 ? "!" : "S"}
-            </div>
+            <div className="lock-avatar" aria-hidden="true">{stage === 3 ? "!" : "S"}</div>
             <div className="lock-copy">
               <p className="lock-title">
-                {stage === 3
-                  ? "Dr. Roylott joined Holmes outside your phone"
-                  : "Holmes is on dharna · Part 3 stalled"}
+                {stage === 3 ? "Roylott joined Holmes outside your phone" : "Holmes is on dharna · Part 3"}
               </p>
-              <p className="lock-sub">Ravi is waiting on the other half · {stage * 24}h</p>
+              <p className="lock-sub">Ravi is waiting · {stage * 24}h</p>
             </div>
-            <span className="lock-dots" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-            </span>
           </div>
         </aside>
       ) : null}
@@ -582,18 +525,16 @@ export function TrialClient({
               <button
                 type="button"
                 className={playing ? "note-play on" : "note-play"}
-                aria-label={playing ? `Pause ${note.speaker}` : `Play ${note.speaker}`}
+                aria-label={playing ? "Pause " + note.speaker : "Play " + note.speaker}
                 onClick={() => toggleDharnaNote(note)}
               >
                 {playing ? "❚❚" : "▶"}
               </button>
               <div className="note-body">
                 <p className="note-speaker">{note.speaker}</p>
-                <p className="note-caption" lang="te">
-                  {note.text}
-                </p>
+                <p className="note-caption" lang="te">{note.text}</p>
                 <div className="note-bar" aria-hidden="true">
-                  <span style={{ width: `${pct}%` }} />
+                  <span style={{ width: pct + "%" }} />
                 </div>
               </div>
             </article>
@@ -615,13 +556,21 @@ export function TrialClient({
         }}
       />
 
+      <button
+        type="button"
+        className="text-btn quiet"
+        aria-expanded={showLockScreen}
+        onClick={() => setShowLockScreen((prev) => !prev)}
+      >
+        {showLockScreen ? "Hide lock screen" : "Lock Screen"}
+      </button>
+
       {dharnaError ? <p className="notice">{dharnaError}</p> : null}
 
-      <div className="action-stack dharna-actions">
-        <Link className="primary action-link" href="/">
-          Start a real room with a friend
+      <div className="action-stack" style={{ width: "min(100%, 24.5rem)" }}>
+        <Link className="primary full" href="/">
+          Read with a friend
         </Link>
-        <p className="soft-note">No sign-up. Two private links, one Sherlock Holmes story.</p>
       </div>
     </main>
   );

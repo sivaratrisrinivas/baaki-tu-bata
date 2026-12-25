@@ -21,22 +21,15 @@ async function RoomContent({
 
   if (!room || !me || !token) {
     return (
-      <main className="home-shell">
+      <main className="shoji-shell">
         <header className="mast">
           <Logo />
-          <p className="tagline">One book, two friends, half each.</p>
         </header>
-        <section className="card-stage">
-          <p className="part-label">Private link required</p>
-          <h1 className="stage-heading">This reading link is not valid.</h1>
-          <p className="stage-copy">
-            Ask your friend for your private Baaki Tu Bata link, or start a new reading together.
-          </p>
-          <div className="action-stack">
-            <Link className="primary action-link" href="/">
-              Start a new reading
-            </Link>
-          </div>
+        <section className="shoji-stage centered">
+          <h1 className="stage-heading">Link not valid.</h1>
+          <Link className="primary full" href="/">
+            Open a new room
+          </Link>
         </section>
       </main>
     );
@@ -53,12 +46,12 @@ export default function RoomPage(props: {
   return (
     <Suspense
       fallback={
-        <main className="home-shell">
+        <main className="shoji-shell">
           <header className="mast compact">
             <Logo />
           </header>
-          <section className="card-stage">
-            <p className="stage-copy">Opening your half…</p>
+          <section className="shoji-stage centered">
+            <p className="stage-copy">Opening…</p>
           </section>
         </main>
       }

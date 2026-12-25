@@ -19,7 +19,6 @@ export function DharnaClient({
   waitingName,
   part,
   initialStage,
-  stalledHours,
   finished,
   notes,
   placards,
@@ -68,13 +67,13 @@ export function DharnaClient({
     let audio: HTMLAudioElement;
     try {
       const res = await fetch(
-        `/api/dharna/audio?lineId=${encodeURIComponent(note.id)}&roomId=${encodeURIComponent(roomId)}`,
+        "/api/dharna/audio?lineId=" + encodeURIComponent(note.id) + "&roomId=" + encodeURIComponent(roomId),
       );
       if (!res.ok) throw new Error("audio");
       const blob = await res.blob();
       audio = new Audio(URL.createObjectURL(blob));
     } catch {
-      audio = new Audio(`/audio/dharna/${encodeURIComponent(note.id)}.mp3`);
+      audio = new Audio("/audio/dharna/" + encodeURIComponent(note.id) + ".mp3");
     }
     audioRef.current = audio;
     audio.ontimeupdate = () => {
@@ -87,35 +86,30 @@ export function DharnaClient({
       audioRef.current = null;
     };
     audio.onerror = () => {
-      setAudioError("Voice note did not play. Tap again.");
+      setAudioError("Could not play. Tap again.");
       setPlayingId(null);
     };
     void audio.play().catch(() => {
-      setAudioError("Tap play again to hear the voice note.");
+      setAudioError("Tap play again.");
       setPlayingId(null);
     });
   }
 
-  const shareText = `${stalledName}, characters dharna ki kurchunnaru. Part ${part} open jeyi! Baaki eppudu cheptav?`;
-  const shareUrl =
-    typeof window === "undefined"
-      ? `/dharna/${roomId}`
-      : `${window.location.origin}/dharna/${roomId}`;
-  const waHref = `https://wa.me/?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`;
+  const shareText = stalledName + ", characters dharna ki kurchunnaru. Part " + part + " open jeyi!";
+  const shareUrl = typeof window === "undefined" ? "/dharna/" + roomId : window.location.origin + "/dharna/" + roomId;
+  const waHref = "https://wa.me/?text=" + encodeURIComponent(shareText + " " + shareUrl);
 
   return (
     <main className="dharna-shell">
       <header className="dharna-mast">
-        <p className="dharna-kicker">Living Margin · Dharna Day {stage}</p>
         <h1 className="dharna-title">
-          {finished ? "The book is finished." : `${stalledName}, Part ${part} aagipoyindi.`}
+          {finished ? "Book finished." : stalledName + ", Part " + part + " aagipoyindi."}
         </h1>
       </header>
 
       <DharnaScene stage={stage} placards={placards} />
 
-      <div className="stage-switch" role="group" aria-label="Fast-forward stage">
-        <span className="stage-switch-label">Fast-forward</span>
+      <div className="stage-switch" role="group" aria-label="Dharna hour">
         {([1, 2, 3] as Stage[]).map((value) => (
           <button
             key={value}
@@ -132,46 +126,20 @@ export function DharnaClient({
         ))}
       </div>
 
-      <div className="dharna-meta-row">
-        <p className="dharna-time">
-          {stalledHours < 1 ? "Just now" : `Waiting ${Math.floor(stalledHours)}h`}
-          {stage !== initialStage ? " · preview" : ""}
-        </p>
-        <button
-          type="button"
-          className="text-btn quiet lock-toggle"
-          aria-expanded={showLockScreen}
-          onClick={() => setShowLockScreen((prev) => !prev)}
-        >
-          {showLockScreen ? "Hide lock screen" : "Lock Screen preview"}
-        </button>
-      </div>
-
       {showLockScreen ? (
-        <aside className="lockscreen-peek" aria-label="Lock Screen Live Activity preview">
+        <aside className="lockscreen-peek" aria-label="Lock Screen preview">
           <div className="lock-top">
-            <span className="lock-time">9:41</span>
-            <span className="lock-badge">Live Activity · Day {stage}</span>
+            <span>9:41</span>
+            <span>Day {stage}</span>
           </div>
           <div className="lock-pill">
-            <div className="lock-avatar" aria-hidden="true">
-              {stage === 3 ? "!" : "S"}
-            </div>
+            <div className="lock-avatar" aria-hidden="true">{stage === 3 ? "!" : "S"}</div>
             <div className="lock-copy">
               <p className="lock-title">
-                {stage === 3
-                  ? `Dr. Roylott joined Holmes outside ${stalledName}'s phone`
-                  : `Holmes is on dharna · Part ${part} stalled`}
+                {stage === 3 ? "Roylott joined Holmes outside " + stalledName + "'s phone" : "Holmes is on dharna · Part " + part}
               </p>
-              <p className="lock-sub">
-                {waitingName} is waiting on the other half · {stage * 24}h
-              </p>
+              <p className="lock-sub">{waitingName} is waiting · {stage * 24}h</p>
             </div>
-            <span className="lock-dots" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-            </span>
           </div>
         </aside>
       ) : null}
@@ -185,7 +153,7 @@ export function DharnaClient({
               <button
                 type="button"
                 className={playing ? "note-play on" : "note-play"}
-                aria-label={playing ? `Pause ${note.speaker}` : `Play ${note.speaker}`}
+                aria-label={playing ? "Pause " + note.speaker : "Play " + note.speaker}
                 onClick={() => void toggle(note)}
               >
                 {playing ? "❚❚" : "▶"}
@@ -194,7 +162,7 @@ export function DharnaClient({
                 <p className="note-speaker">{note.speaker}</p>
                 <p className="note-caption" lang="te">{note.text}</p>
                 <div className="note-bar" aria-hidden="true">
-                  <span style={{ width: `${pct}%` }} />
+                  <span style={{ width: pct + "%" }} />
                 </div>
               </div>
             </article>
@@ -202,22 +170,23 @@ export function DharnaClient({
         })}
       </section>
 
-      <FreshLine
-        stage={stage}
-        roomId={roomId}
-        onStart={stopCurrent}
-      />
+      <FreshLine stage={stage} roomId={roomId} onStart={stopCurrent} />
+
+      <button
+        type="button"
+        className="text-btn quiet"
+        aria-expanded={showLockScreen}
+        onClick={() => setShowLockScreen((prev) => !prev)}
+      >
+        {showLockScreen ? "Hide lock screen" : "Lock Screen"}
+      </button>
 
       {audioError ? <p className="notice">{audioError}</p> : null}
 
-      <div className="action-stack dharna-actions">
-        <a className="primary action-link" href={waHref} target="_blank" rel="noopener noreferrer">
+      <div className="action-stack" style={{ width: "min(100%, 24.5rem)" }}>
+        <a className="primary full" href={waHref} target="_blank" rel="noopener noreferrer">
           Send on WhatsApp
         </a>
-        <p className="return-note">
-          Theek hai, padhta hoon — {stalledName}, open your private link and read Part {part}.
-        </p>
-        <p className="soft-note">{waitingName} is waiting on the other half.</p>
       </div>
     </main>
   );
