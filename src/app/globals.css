@@ -1283,25 +1283,32 @@ select {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 18px 36px -14px rgba(164, 36, 22, 0.6), 0 2px 6px rgba(28, 22, 16, 0.06);
   color: #fff;
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: center;
   gap: 10px;
   cursor: pointer;
-  transition: transform 140ms var(--lg-press);
+  transition: transform 220ms cubic-bezier(0.22, 1.35, 0.36, 1), box-shadow 180ms ease;
 }
-.lg-abaddham:active:not(:disabled) { transform: scale(0.96); }
+.lg-abaddham:active:not(:disabled) {
+  transform: scale(0.95, 0.92);
+  box-shadow: inset 0 2px 4px rgba(28, 12, 8, 0.25), 0 8px 18px -10px rgba(164, 36, 22, 0.55);
+}
 .lg-abaddham:disabled { opacity: 0.6; }
 .lg-abaddham .te {
   font-family: var(--lg-telugu);
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 700;
   line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  transform: translateY(1px);
 }
 .lg-abaddham .en {
   font-family: var(--lg-ui);
   font-size: 15px;
   font-weight: 500;
-  opacity: 0.82;
+  line-height: 1;
+  opacity: 0.86;
 }
 .lg-abaddham.rec {
   background: rgba(28, 24, 20, 0.86);
@@ -1573,4 +1580,155 @@ select {
   .lg-ambient i, .lg-mic.rec, .lg-wave i, .lg-spin { animation: none; }
   .lg-sheet { animation: lg-fade 200ms ease both; }
   .lg-quote.swap { animation: none; }
+}
+
+/* =========================================================
+   SECOND NATURE TACTILE JUICE + BESPOKE ASSETS
+   ========================================================= */
+.lg-ambient-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.72;
+  transform: scale(1.06);
+  filter: saturate(1.08);
+  pointer-events: none;
+}
+.lg-ambient.aegean .lg-ambient-img {
+  opacity: 0.62;
+}
+.lg-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  align-self: center;
+}
+.lg-brand-logo {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  object-fit: cover;
+  box-shadow: 0 2px 6px rgba(24, 20, 18, 0.18), inset 0 0.5px 0 rgba(255, 255, 255, 0.3);
+  flex-shrink: 0;
+}
+
+/* Bespoke Odyssey cast portraits + Idle life reactive presence */
+.lg-cast-img {
+  width: 58px;
+  height: 58px;
+  border-radius: 999px;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+.lg-cast button {
+  transition: transform 220ms cubic-bezier(0.22, 1.35, 0.36, 1), opacity 200ms ease, box-shadow 220ms ease, background-color 200ms ease;
+}
+.lg-cast button.speaking {
+  animation: lg-cast-breathe 1.6s ease-in-out infinite;
+}
+@keyframes lg-cast-breathe {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 2px rgba(229, 162, 118, 0.92), 0 0 22px 2px rgba(229, 162, 118, 0.45);
+  }
+  50% {
+    transform: scale(1.045);
+    box-shadow: 0 0 0 2.5px rgba(244, 196, 152, 1), 0 0 30px 6px rgba(229, 162, 118, 0.65);
+  }
+}
+
+/* Squash & stretch spring detent on primary tactile controls */
+.lg-cta, .lg-playcap, .lg-play, .lg-round {
+  transition: transform 220ms cubic-bezier(0.22, 1.35, 0.36, 1), opacity 160ms ease;
+}
+.lg-cta:active:not(:disabled), .lg-playcap:active:not(:disabled) {
+  transform: scale(0.96, 0.94);
+}
+
+/* Impact: Hit stop + Knockback and recoil on the reading stage */
+.lg-stage.lg-recoil {
+  animation: lg-recoil 140ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+@keyframes lg-recoil {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  35% { transform: translate3d(-2.5px, 1px, 0) scale(0.992); }
+  70% { transform: translate3d(1.5px, 0, 0) scale(0.998); }
+  100% { transform: translate3d(0, 0, 0) scale(1); }
+}
+
+/* Animation: Follow-through staggered verdict reveal */
+.lg-stagger-1 { animation: lg-stagger-in 220ms var(--ease-out) 20ms both; }
+.lg-stagger-2 { animation: lg-stagger-in 240ms var(--ease-out) 75ms both; }
+.lg-stagger-3 { animation: lg-stagger-in 260ms var(--ease-out) 130ms both; }
+@keyframes lg-stagger-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Session-once Liquid Glass Splash Screen (< 1s total) */
+.lg-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--lg-ivory);
+  cursor: pointer;
+  transition: opacity 280ms var(--ease-out), transform 280ms var(--ease-out);
+}
+.lg-splash.leaving {
+  opacity: 0;
+  transform: scale(1.03);
+  pointer-events: none;
+}
+.lg-splash-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.92;
+}
+.lg-splash-veil {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 45%, rgba(250, 246, 238, 0.25) 0%, rgba(245, 239, 228, 0.62) 100%);
+  -webkit-backdrop-filter: blur(8px) saturate(140%);
+  backdrop-filter: blur(8px) saturate(140%);
+}
+.lg-splash-badge {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 32px 22px;
+  border-radius: 32px;
+  animation: lg-stagger-in 260ms var(--ease-out) both;
+}
+.lg-splash-logo {
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  object-fit: cover;
+  box-shadow: 0 10px 24px -8px rgba(24, 20, 18, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+.lg-splash-badge span {
+  font-family: var(--lg-ui);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--lg-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-cast button.speaking, .lg-stage.lg-recoil, .lg-stagger-1, .lg-stagger-2, .lg-stagger-3, .lg-splash-badge { animation: none; }
+  .lg-splash { transition: opacity 150ms ease; }
+  .lg-splash.leaving { transform: none; }
 }

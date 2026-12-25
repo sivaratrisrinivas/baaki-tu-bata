@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ChunkedRecorder } from "@/lib/chunked-recorder";
 import { Ambient, BackChevron, RoomCreatorInline } from "./HomeLanding";
+import { playClick, playStampThud, playVerdict, prefersReducedMotion, SN_TUNING } from "@/lib/second-nature";
 
 type ChallengeResponse = {
   isSample?: boolean;
@@ -64,6 +65,7 @@ export function TrialClient() {
 
   // Stamp & Abaddham! challenge state
   const [stamped, setStamped] = useState(false);
+  const [recoiling, setRecoiling] = useState(false);
   const [recordingChallenge, setRecordingChallenge] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [challengeLoading, setChallengeLoading] = useState(false);
@@ -155,8 +157,17 @@ export function TrialClient() {
 
   function handleStampPress() {
     stopAudio();
-    setStamped(true);
+    playStampThud();
     setChallengeError("");
+    if (SN_TUNING.hitstopEnabled && !prefersReducedMotion()) {
+      if (SN_TUNING.recoilEnabled) setRecoiling(true);
+      window.setTimeout(() => {
+        setRecoiling(false);
+        setStamped(true);
+      }, SN_TUNING.hitstopMs);
+    } else {
+      setStamped(true);
+    }
   }
 
   async function toggleChallengeRecord() {
@@ -207,6 +218,7 @@ export function TrialClient() {
         return;
       }
       setChallengeResult(data);
+      playVerdict(data.verdict === "caught" || data.verdict === "honest_film" ? "caught" : data.verdict === "honest_book" ? "honest" : "neutral");
     } catch {
       setChallengeError("Network error while checking challenge. Try again.");
     } finally {
@@ -230,6 +242,7 @@ export function TrialClient() {
         return;
       }
       setChallengeResult(data);
+      playVerdict(data.verdict === "caught" || data.verdict === "honest_film" ? "caught" : data.verdict === "honest_book" ? "honest" : "neutral");
     } catch {
       setChallengeError("Network error. Try again.");
     } finally {
@@ -308,6 +321,7 @@ export function TrialClient() {
   const sheetOpen = stamped || showTryLeaf;
 
   function togglePlayPause() {
+    playClick();
     if (playing) {
       stopAudio();
       return;
@@ -322,6 +336,7 @@ export function TrialClient() {
 
   function chooseLanguage(mode: "te" | "en") {
     if (mode === audioMode && playing) return;
+    playClick();
     if (mode === "te") handlePlayOriginalTelugu();
     else {
       setAudioMode("en");
@@ -347,7 +362,7 @@ export function TrialClient() {
         </header>
 
         <main className="lg-stage-wrap">
-          <section className="lg-stage lg-glass" aria-label="Part 6 telling">
+          <section className={recoiling ? "lg-stage lg-glass lg-recoil" : "lg-stage lg-glass"} aria-label="Part 6 telling">
             <div className="lp-living-prose">
               {PHRASES.map((phrase, i) => {
                 const showEnglish =
@@ -485,15 +500,15 @@ export function TrialClient() {
             {challengeResult && !showTryLeaf && (
               <>
                 <span
-                  className={`lg-verdict ${
+                  className={`lg-verdict lg-stagger-1 ${
                     challengeResult.verdict === "honest_film" || challengeResult.verdict === "caught" ? "red" : ""
                   }`}
                 >
                   {verdictStampLabel(challengeResult.verdict)}
                 </span>
-                <p className="lg-said">&ldquo;{challengeResult.accusationText}&rdquo;</p>
+                <p className="lg-said lg-stagger-2">&ldquo;{challengeResult.accusationText}&rdquo;</p>
                 {challengeResult.proofCaption && (
-                  <blockquote className="lg-proof">
+                  <blockquote className="lg-proof lg-stagger-3">
                     <p>&ldquo;{challengeResult.proofCaption}&rdquo;</p>
                     <cite>Homer, The Odyssey · Book XXIV</cite>
                   </blockquote>

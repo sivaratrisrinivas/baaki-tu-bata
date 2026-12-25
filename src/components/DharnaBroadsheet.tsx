@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { DharnaStage } from "@/lib/dharna";
 import { ATTIC_CAST, DharnaScene, type AtticCharacter } from "./DharnaScene";
 import { Ambient, BackChevron } from "./HomeLanding";
+import { playClick, playFreshFlip } from "@/lib/second-nature";
 
 export type BroadsheetNote = {
   id: string;
@@ -108,6 +109,7 @@ export function DharnaBroadsheet({
   }
 
   function togglePlay() {
+    playClick();
     if (playing) {
       stopAudio();
       return;
@@ -128,6 +130,7 @@ export function DharnaBroadsheet({
   }
 
   async function requestFreshLine() {
+    playFreshFlip();
     stopAudio();
     setFreshLoading(true);
     setAudioError("");
@@ -173,7 +176,9 @@ export function DharnaBroadsheet({
           <DharnaScene
             activeCharacter={selectedChar}
             availableCast={availableCast}
+            playing={playing}
             onSelect={(character) => {
+              playClick();
               stopAudio();
               setFreshLine(null);
               setAudioError("");

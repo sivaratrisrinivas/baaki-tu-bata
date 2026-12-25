@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { playClick } from "@/lib/second-nature";
+import { SplashScreen } from "./SplashScreen";
 
 type CreatedRoom = {
   id: string;
@@ -14,6 +16,7 @@ type CreatedRoom = {
 export function Ambient({ aegean = false }: { aegean?: boolean }) {
   return (
     <div className={`lg-ambient${aegean ? " aegean" : ""}`} aria-hidden="true">
+      <img src="/images/odyssey-ambient.webp" alt="" width={720} height={1280} className="lg-ambient-img" />
       <i className="o1" />
       <i className="o2" />
       <i className="o3" />
@@ -151,19 +154,20 @@ export function HomeLanding() {
 
   return (
     <div className="lg-canvas">
+      <SplashScreen />
       <Ambient />
       <div className="lg-col" style={showCreate ? { visibility: "hidden" } : undefined} aria-hidden={showCreate || undefined}>
-        <p className="lg-brand">Baaki Tu Bata</p>
+        <p className="lg-brand"><img src="/images/logo-mark.webp" alt="" width={24} height={24} className="lg-brand-logo" /><span>Baaki Tu Bata</span></p>
 
         <main className="lg-hero">
           <h1>You&apos;ve seen the film. Your friend read the book. One of you is wrong.</h1>
         </main>
 
         <div className="lg-dock">
-          <Link href="/trial" className="lg-cta" style={{ minWidth: 240 }}>
+          <Link href="/trial" className="lg-cta" style={{ minWidth: 240 }} onClick={() => playClick()}>
             Hear them argue
           </Link>
-          <button type="button" className="lg-text" onClick={() => setShowCreate(true)}>
+          <button type="button" className="lg-text" onClick={() => { playClick(); setShowCreate(true); }}>
             Start with a friend
           </button>
           <p className="lg-legal">Not connected to the film or its makers.</p>
