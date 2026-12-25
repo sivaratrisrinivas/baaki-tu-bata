@@ -29,7 +29,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
-  themeColor: "#F5EFE4",
+  themeColor: "#F6F2EA",
 };
 
 export const metadata: Metadata = {

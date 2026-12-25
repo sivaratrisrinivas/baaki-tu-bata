@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getRoom, verifyRoomToken } from "@/lib/supabase";
 import { buildRoomClientState } from "@/lib/room-view";
 import { RoomClient } from "@/components/RoomClient";
-import { Logo } from "@/components/Logo";
+import { Ambient } from "@/components/HomeLanding";
 
 async function RoomContent({
   params,
@@ -21,28 +21,13 @@ async function RoomContent({
 
   if (!room || !me || !token) {
     return (
-      <div className="lp-desk">
-        <main className="lp-page">
-          <header className="lp-runhead">
-            <Link href="/" style={{ textDecoration: "none" }}>
-              <Logo />
-            </Link>
-            <span className="lp-folio-num">Room</span>
-          </header>
-          <div
-            style={{
-              flex: 1,
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "center",
-              gap: 18,
-            }}
-          >
-            <h1 className="lp-heading">Link not valid.</h1>
-            <Link className="lp-btn-vermilion" href="/">
-              Open Part I
-            </Link>
-          </div>
+      <div className="lg-canvas">
+        <Ambient />
+        <main className="lg-col lg-center">
+          <h1 className="lg-title">Link not valid.</h1>
+          <Link className="lg-cta" href="/">
+            Open Part I
+          </Link>
         </main>
       </div>
     );
@@ -59,12 +44,8 @@ export default function RoomPage(props: {
   return (
     <Suspense
       fallback={
-        <div className="lp-desk">
-          <main className="lp-page">
-            <p className="lp-italic-note" style={{ marginTop: 24 }}>
-              Opening the book…
-            </p>
-          </main>
+        <div className="lg-canvas">
+          <Ambient />
         </div>
       }
     >

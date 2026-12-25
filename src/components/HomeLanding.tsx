@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Logo } from "./Logo";
 
 type CreatedRoom = {
   id: string;
@@ -11,6 +10,36 @@ type CreatedRoom = {
   linkA: string;
   linkB: string;
 };
+
+export function Ambient({ aegean = false }: { aegean?: boolean }) {
+  return (
+    <div className={`lg-ambient${aegean ? " aegean" : ""}`} aria-hidden="true">
+      <i className="o1" />
+      <i className="o2" />
+      <i className="o3" />
+    </div>
+  );
+}
+
+export function BackChevron({ href = "/", onClick }: { href?: string; onClick?: () => void }) {
+  const icon = (
+    <svg width="13" height="21" viewBox="0 0 13 21" fill="none" aria-hidden="true">
+      <path d="M11 2L2.5 10.5L11 19" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+  if (onClick) {
+    return (
+      <button type="button" className="lg-back" onClick={onClick} aria-label="Back">
+        {icon}
+      </button>
+    );
+  }
+  return (
+    <Link href={href} className="lg-back" aria-label="Back">
+      {icon}
+    </Link>
+  );
+}
 
 export function RoomCreatorInline({ onClose }: { onClose?: () => void }) {
   const [nameA, setNameA] = useState("");
@@ -32,17 +61,11 @@ export function RoomCreatorInline({ onClose }: { onClose?: () => void }) {
       const res = await fetch("/api/rooms", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          readerAName: nameA.trim(),
-          readerBName: nameB.trim(),
-        }),
+        body: JSON.stringify({ readerAName: nameA.trim(), readerBName: nameB.trim() }),
       });
       const data = (await res.json()) as CreatedRoom & { error?: string };
-      if (!res.ok) {
-        setError(data.error || "Could not create room.");
-      } else {
-        setRoom(data);
-      }
+      if (!res.ok) setError(data.error || "Could not create room.");
+      else setRoom(data);
     } catch {
       setError("Could not reach the server. Try again.");
     } finally {
@@ -63,124 +86,62 @@ export function RoomCreatorInline({ onClose }: { onClose?: () => void }) {
 
   if (room) {
     return (
-      <div
-        className="lp-enter"
-        style={{
-          borderTop: "1px solid var(--rule-strong)",
-          borderBottom: "1px solid var(--rule)",
-          padding: "20px 0",
-          display: "flex",
-          flexDirection: "column",
-          gap: 14,
-        }}
-      >
-        <p className="lp-italic-note">
-          Two private links. {room.readerAName} reads Parts 1, 3, 5 in English.{" "}
-          {room.readerBName} reads Parts 2, 4, 6 in Telugu.
-        </p>
-
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-            <Link className="lp-btn-vermilion" href={room.linkA} style={{ flex: 1 }}>
-              Open {room.readerAName}&apos;s half
-            </Link>
-            <button
-              type="button"
-              className="lp-link"
-              style={{ minWidth: 58 }}
-              onClick={() => void copyLink("A", room.linkA)}
-            >
-              {copied === "A" ? "Copied" : "Copy"}
-            </button>
-          </div>
-
-          <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-            <Link className="lp-btn-ink" href={room.linkB} style={{ flex: 1 }}>
-              Open {room.readerBName}&apos;s half
-            </Link>
-            <button
-              type="button"
-              className="lp-link"
-              style={{ minWidth: 58 }}
-              onClick={() => void copyLink("B", room.linkB)}
-            >
-              {copied === "B" ? "Copied" : "Copy"}
-            </button>
-          </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <div className="lg-row" style={{ gap: 8 }}>
+          <Link className="lg-cta" href={room.linkA} style={{ flex: 1 }}>
+            Open {room.readerAName}&apos;s half
+          </Link>
+          <button type="button" className="lg-glass-btn" onClick={() => void copyLink("A", room.linkA)}>
+            {copied === "A" ? "Copied" : "Copy"}
+          </button>
+        </div>
+        <div className="lg-row" style={{ gap: 8 }}>
+          <Link className="lg-glass-btn" href={room.linkB} style={{ flex: 1 }}>
+            Open {room.readerBName}&apos;s half
+          </Link>
+          <button type="button" className="lg-glass-btn" onClick={() => void copyLink("B", room.linkB)}>
+            {copied === "B" ? "Copied" : "Copy"}
+          </button>
         </div>
       </div>
     );
   }
 
   return (
-    <form
-      onSubmit={handleCreate}
-      className="lp-enter"
-      style={{
-        borderTop: "1px solid var(--rule-strong)",
-        borderBottom: "1px solid var(--rule)",
-        padding: "20px 0",
-        display: "flex",
-        flexDirection: "column",
-        gap: 16,
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "baseline",
-        }}
-      >
-        <p className="lp-italic-note" style={{ color: "var(--ink)" }}>
-          Split The Odyssey between two friends
-        </p>
-        {onClose && (
-          <button type="button" className="lp-link" onClick={onClose}>
-            Close
-          </button>
-        )}
-      </div>
-
-      <label style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-        <span style={{ fontSize: "0.78rem", color: "var(--ink-soft)" }}>
-          English half · Parts 1, 3, 5
-        </span>
+    <form onSubmit={handleCreate} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      <label className="lg-field">
+        <span>You · English half</span>
         <input
-          className="lp-input"
+          className="lg-input"
           type="text"
           value={nameA}
           onChange={(e) => setNameA(e.target.value)}
-          placeholder="First reader's name"
+          placeholder="Your name"
           maxLength={24}
-          autoComplete="off"
+          autoComplete="given-name"
         />
       </label>
-
-      <label style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-        <span style={{ fontSize: "0.78rem", color: "var(--ink-soft)" }}>
-          Telugu half · Parts 2, 4, 6
-        </span>
+      <label className="lg-field">
+        <span>Friend · తెలుగు half</span>
         <input
-          className="lp-input"
+          className="lg-input"
           type="text"
           value={nameB}
           onChange={(e) => setNameB(e.target.value)}
-          placeholder="Second reader's name"
+          placeholder="Friend's name"
           maxLength={24}
           autoComplete="off"
         />
       </label>
-
-      {error && (
-        <p style={{ margin: 0, color: "var(--vermilion-deep)", fontSize: "0.86rem" }}>
-          {error}
-        </p>
-      )}
-
-      <button type="submit" className="lp-btn-vermilion" disabled={loading}>
-        {loading ? "Splitting the book…" : "Create our two links"}
+      {error && <p className="lg-error">{error}</p>}
+      <button type="submit" className="lg-cta wide" disabled={loading}>
+        {loading ? "Creating…" : "Create our links"}
       </button>
+      {onClose && (
+        <button type="button" className="lg-text" onClick={onClose}>
+          Cancel
+        </button>
+      )}
     </form>
   );
 }
@@ -189,74 +150,42 @@ export function HomeLanding() {
   const [showCreate, setShowCreate] = useState(false);
 
   return (
-    <div className="lp-desk">
-      <div className="lp-page">
-        <header className="lp-runhead-cover">
-          <Logo />
-          <span className="lp-folio-num">Odyssey · Split Edition</span>
-        </header>
+    <div className="lg-canvas">
+      <Ambient />
+      <div className="lg-col" style={showCreate ? { visibility: "hidden" } : undefined} aria-hidden={showCreate || undefined}>
+        <p className="lg-brand">Baaki Tu Bata</p>
 
-        <main
-          style={{
-            flex: 1,
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "center",
-            gap: 28,
-            padding: "24px 0 28px",
-          }}
-        >
-          <p className="lp-italic-note">
-            The Odyssey · <span className="telugu" style={{ fontStyle: "normal" }}>రెండు భాగాలు</span> · Split in two
-          </p>
-
-          <h1 className="lp-cover-title">
-            You&apos;ve seen the film. Your friend has read the book. One of you is wrong.
-          </h1>
-
-          <div className="lp-split-ornament" aria-label="Split reading parts">
-            <span>English · Parts 1, 3, 5</span>
-            <span className="lp-split-ornament-line" aria-hidden="true" />
-            <span className="telugu">తెలుగు · Parts 2, 4, 6</span>
-          </div>
-
-          {!showCreate ? (
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: 10,
-                paddingTop: 8,
-              }}
-            >
-              <Link href="/trial" className="lp-btn-vermilion">
-                Hear them argue
-              </Link>
-              <button
-                type="button"
-                className="lp-link"
-                onClick={() => setShowCreate(true)}
-              >
-                Start with a friend
-              </button>
-            </div>
-          ) : (
-            <RoomCreatorInline onClose={() => setShowCreate(false)} />
-          )}
+        <main className="lg-hero">
+          <h1>You&apos;ve seen the film. Your friend read the book. One of you is wrong.</h1>
         </main>
 
-        <footer
-          style={{
-            paddingTop: 14,
-            borderTop: "1px solid var(--rule)",
+        <div className="lg-dock">
+          <Link href="/trial" className="lg-cta" style={{ minWidth: 240 }}>
+            Hear them argue
+          </Link>
+          <button type="button" className="lg-text" onClick={() => setShowCreate(true)}>
+            Start with a friend
+          </button>
+          <p className="lg-legal">Not connected to the film or its makers.</p>
+        </div>
+      </div>
+
+      {showCreate && (
+        <div
+          className="lg-scrim"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Start with a friend"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowCreate(false);
           }}
         >
-          <p className="lp-colophon">
-            Adapted from Samuel Butler&apos;s public-domain <em>Odyssey</em>. Not connected to the film or its makers.
-          </p>
-        </footer>
-      </div>
+          <div className="lg-sheet">
+            <div className="lg-grabber" aria-hidden="true" />
+            <RoomCreatorInline onClose={() => setShowCreate(false)} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

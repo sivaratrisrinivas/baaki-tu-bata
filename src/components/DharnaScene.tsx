@@ -241,7 +241,7 @@ export function DharnaScene({
   }
 
   return (
-    <div className="lp-frieze-grid" role="tablist" aria-label="Odyssey cast on dharna">
+    <>
       {ATTIC_CAST.map((name) => {
         const unlocked = met.has(name);
         const isActive = activeCharacter === name;
@@ -252,16 +252,15 @@ export function DharnaScene({
             role="tab"
             aria-selected={isActive}
             disabled={!unlocked}
-            className={`lp-frieze-btn ${isActive ? "active" : ""}`}
+            className={isActive ? "on" : ""}
+            aria-label={unlocked ? name : `${name} joins later in the book`}
             onClick={() => unlocked && onSelect(name)}
             title={unlocked ? name : `${name} joins later in the book`}
           >
             {renderPortrait(name)}
-            <span className="lp-frieze-name">{name}</span>
-            <span className="lp-frieze-dot" aria-hidden="true" />
           </button>
         );
       })}
-    </div>
+    </>
   );
 }

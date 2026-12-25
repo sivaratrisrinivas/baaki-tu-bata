@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ChunkedRecorder } from "@/lib/chunked-recorder";
-import { Logo } from "./Logo";
-import { RoomCreatorInline } from "./HomeLanding";
+import { Ambient, BackChevron, RoomCreatorInline } from "./HomeLanding";
 
 type ChallengeResponse = {
   isSample?: boolean;
@@ -47,18 +46,11 @@ const PHRASES = [
   },
 ];
 
-function fmtTime(sec: number): string {
-  if (!Number.isFinite(sec) || sec < 0) return "0:00";
-  const m = Math.floor(sec / 60);
-  const s = Math.floor(sec % 60);
-  return `${m}:${String(s).padStart(2, "0")}`;
-}
-
 function verdictStampLabel(verdict: ChallengeResponse["verdict"]): string {
-  if (verdict === "honest_film") return "THE FILM CHANGED IT";
-  if (verdict === "honest_book") return "HONEST · IN THE BOOK";
-  if (verdict === "caught") return "CAUGHT · NOT IN THE BOOK";
-  return "YOU TWO DECIDE";
+  if (verdict === "honest_film") return "The film changed it";
+  if (verdict === "honest_book") return "Honest · In the book";
+  if (verdict === "caught") return "Caught";
+  return "You two decide";
 }
 
 export function TrialClient() {
@@ -313,458 +305,303 @@ export function TrialClient() {
     }
   }
 
+  const sheetOpen = stamped || showTryLeaf;
+
+  function togglePlayPause() {
+    if (playing) {
+      stopAudio();
+      return;
+    }
+    if (audioMode === "te" && progress > 0 && !enDissolvedAll && currentTime > 0) {
+      playTrack("/audio/trial/part6-te.mp3", true, false);
+      return;
+    }
+    setAudioMode("en");
+    playTrack("/audio/trial/part6-en-cloned.wav", true, true);
+  }
+
+  function chooseLanguage(mode: "te" | "en") {
+    if (mode === audioMode && playing) return;
+    if (mode === "te") handlePlayOriginalTelugu();
+    else {
+      setAudioMode("en");
+      playTrack("/audio/trial/part6-en-cloned.wav", true, true);
+    }
+  }
+
+  const closeSheet = () => {
+    stopAudio();
+    recorderRef.current?.cancel();
+    setRecordingChallenge(false);
+    setStamped(false);
+    setShowTryLeaf(false);
+    setShowCreateRoom(false);
+  };
+
   return (
-    <div className="lp-desk">
-      <div className="lp-page">
-        <header className="lp-runhead">
-          <Link href="/" style={{ textDecoration: "none" }}>
-            <Logo />
-          </Link>
-          <span className="lp-folio-num">Part VI · Page 6</span>
+    <div className="lg-canvas">
+      <Ambient />
+      <div className="lg-col" style={sheetOpen ? { visibility: "hidden" } : undefined} aria-hidden={sheetOpen || undefined}>
+        <header className="lg-top">
+          <BackChevron href="/" />
         </header>
 
-        <main
-          style={{
-            flex: 1,
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: showTryLeaf || challengeResult ? "flex-start" : "space-between",
-            gap: 24,
-            padding: "24px 0 18px",
-          }}
-        >
-          {/* PAGE 6 PROSE WITH LIVING INK DISSOLVE */}
-          {!showTryLeaf && (
-            <>
-              <section style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-                <p className="lp-italic-note">
-                  Srinivas tells Part VI from the book:
-                </p>
-
-                <div className="lp-living-prose">
-                  {stamped && (
-                    <span className="lp-page-ink-mark" aria-hidden="true">
-                      అబద్ధం!
+        <main className="lg-stage-wrap">
+          <section className="lg-stage lg-glass" aria-label="Part 6 telling">
+            <div className="lp-living-prose">
+              {PHRASES.map((phrase, i) => {
+                const showEnglish =
+                  audioMode === "en" && (enDissolvedAll || progress >= phrase.threshold);
+                return (
+                  <span key={i} className="lp-phrase">
+                    <span
+                      className={`lp-phrase-layer lp-phrase-te ${showEnglish ? "dissolved" : "active"}`}
+                      aria-hidden={showEnglish}
+                      lang="te"
+                    >
+                      {phrase.te}
                     </span>
-                  )}
-
-                  {PHRASES.map((phrase, idx) => {
-                    const showEnglish =
-                      audioMode === "en" && (enDissolvedAll || progress >= phrase.threshold);
-                    return (
-                      <span key={idx} className="lp-phrase">
-                        <span
-                          className={`lp-phrase-layer lp-phrase-te ${
-                            showEnglish ? "dissolved" : "active"
-                          }`}
-                          aria-hidden={showEnglish}
-                        >
-                          {phrase.te}
-                        </span>
-                        <span
-                          className={`lp-phrase-layer lp-phrase-en ${
-                            showEnglish ? "active" : "dissolved"
-                          }`}
-                          aria-hidden={!showEnglish}
-                        >
-                          {phrase.en}
-                        </span>
-                      </span>
-                    );
-                  })}
-                </div>
-
-                {/* Hairline ink progress + time */}
-                <div style={{ display: "flex", flexDirection: "column", gap: 10, paddingTop: 4 }}>
-                  <div className="lp-ink-track" aria-hidden="true">
-                    <div
-                      className="lp-ink-fill"
-                      style={{ transform: `scaleX(${progress})` }}
-                    />
-                  </div>
-
-                  <div className="lp-play-row">
-                    <button
-                      type="button"
-                      className="lp-play-trigger"
-                      onClick={handlePrimaryPlay}
+                    <span
+                      className={`lp-phrase-layer lp-phrase-en ${showEnglish ? "active" : "dissolved"}`}
+                      aria-hidden={!showEnglish}
                     >
-                      <span className="lp-play-dot" aria-hidden="true">
-                        {playing && audioMode === "en" ? (
-                          <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor">
-                            <rect x="1.5" y="1" width="2.5" height="8" />
-                            <rect x="6" y="1" width="2.5" height="8" />
-                          </svg>
-                        ) : (
-                          <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor">
-                            <polygon points="2,1 9,5 2,9" />
-                          </svg>
-                        )}
-                      </span>
-                      <span>
-                        {playing && audioMode === "en"
-                          ? "Pause English voice"
-                          : "Listen in his English voice"}
-                      </span>
-                    </button>
-
-                    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                      <button
-                        type="button"
-                        className="lp-link"
-                        style={{ fontSize: "0.84rem" }}
-                        onClick={handlePlayOriginalTelugu}
-                      >
-                        {playing && audioMode === "te" ? "Playing Telugu…" : "Original Telugu"}
-                      </button>
-                      <span className="lp-colophon tabular" style={{ fontSize: "0.78rem" }}>
-                        {fmtTime(currentTime)}
-                        {duration > 0 ? ` / ${fmtTime(duration)}` : ""}
-                      </span>
-                    </div>
-                  </div>
-
-                  <p className="lp-colophon">
-                    Saved recording · AI voice, made from Srinivas&apos;s recording
-                  </p>
-                </div>
-              </section>
-
-              {/* WET RED-INK ABADDHAM! STAMP — IMMEDIATELY REACHABLE ON PAGE 6 */}
-              {!stamped && !challengeResult && (
-                <section
-                  style={{
-                    borderTop: "1px solid var(--rule)",
-                    paddingTop: 22,
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    gap: 10,
-                  }}
-                >
-                  <p className="lp-italic-note" style={{ textAlign: "center" }}>
-                    Wait — didn&apos;t the film end differently?
-                  </p>
-                  <div className="lp-stamp-wrap" style={{ width: "100%" }}>
-                    <button
-                      type="button"
-                      className="lp-stamp-btn"
-                      onClick={handleStampPress}
-                    >
-                      <span className="lp-stamp-te">అబద్ధం!</span>
-                      <span className="lp-stamp-sub">Stamp to call it out · Lie!</span>
-                    </button>
-                  </div>
-                </section>
-              )}
-
-              {/* STAMPED: 15s SPOKEN CHALLENGE LEAF */}
-              {stamped && !challengeResult && (
-                <section className="lp-proof-leaf">
-                  <h2 className="lp-heading">Call out what sounds wrong.</h2>
-                  <p className="lp-italic-note">
-                    Speak in English or Telugu — up to 15 seconds.
-                  </p>
-
-                  <div className="lp-stamp-wrap">
-                    <button
-                      type="button"
-                      className={`lp-stamp-btn ${recordingChallenge ? "recording" : ""}`}
-                      onClick={() => void toggleChallengeRecord()}
-                      disabled={challengeLoading}
-                    >
-                      <span className="lp-stamp-te tabular">
-                        {recordingChallenge ? `Listening… ${elapsedSec}s` : "అబద్ధం!"}
-                      </span>
-                      <span className="lp-stamp-sub">
-                        {challengeLoading
-                          ? "Matching against Book XXIV…"
-                          : recordingChallenge
-                            ? "Tap to send challenge"
-                            : "Tap to speak your challenge"}
-                      </span>
-                    </button>
-                  </div>
-
-                  <div style={{ display: "flex", justifyContent: "center" }}>
-                    <button
-                      type="button"
-                      className="lp-link"
-                      onClick={() => void runSampleChallenge()}
-                      disabled={challengeLoading || recordingChallenge}
-                    >
-                      Use sample challenge
-                    </button>
-                  </div>
-
-                  {challengeError && (
-                    <p
-                      style={{
-                        margin: 0,
-                        color: "var(--vermilion-deep)",
-                        fontSize: "0.88rem",
-                        textAlign: "center",
-                      }}
-                    >
-                      {challengeError}
-                    </p>
-                  )}
-                </section>
-              )}
-
-              {/* PROOF PEEL & VERDICT STAMP */}
-              {challengeResult && (
-                <section className="lp-proof-leaf">
-                  <span
-                    className={`lp-verdict-stamp ${
-                      challengeResult.verdict === "honest_film" ||
-                      challengeResult.verdict === "caught"
-                        ? "vermilion"
-                        : ""
-                    }`}
-                  >
-                    {verdictStampLabel(challengeResult.verdict)}
+                      {phrase.en}
+                    </span>
                   </span>
+                );
+              })}
+            </div>
 
-                  <h2 className="lp-heading">{challengeResult.verdictText}</h2>
-
-                  <p className="lp-italic-note">
-                    You asked: &ldquo;{challengeResult.accusationText}&rdquo;
-                  </p>
-
-                  {challengeResult.proofCaption && (
-                    <blockquote className="lp-proof-quote">
-                      &ldquo;{challengeResult.proofCaption}&rdquo;
-                      <footer
-                        className="lp-colophon"
-                        style={{ fontStyle: "normal", marginTop: 6 }}
-                      >
-                        Homer, The Odyssey · Book XXIV
-                      </footer>
-                    </blockquote>
-                  )}
-
-                  <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
-                    <button
-                      type="button"
-                      className="lp-link"
-                      onClick={() =>
-                        playTrack("/audio/trial/part6-en-cloned.wav", false, false)
-                      }
-                    >
-                      Replay the moment
-                    </button>
-                    {challengeResult.proofAudioUrl && (
-                      <button
-                        type="button"
-                        className="lp-link"
-                        onClick={() =>
-                          playTrack(challengeResult.proofAudioUrl!, false, false)
-                        }
-                      >
-                        Hear proof line
-                      </button>
-                    )}
-                  </div>
-
-                  <hr className="lp-rule" />
-
-                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                    <button
-                      type="button"
-                      className="lp-btn-vermilion"
-                      onClick={() => {
-                        stopAudio();
-                        setShowTryLeaf(true);
-                      }}
-                    >
-                      Now you try — 15s voice bridge
-                    </button>
-                    <button
-                      type="button"
-                      className="lp-link"
-                      onClick={() => {
-                        stopAudio();
-                        setShowTryLeaf(true);
-                        setShowCreateRoom(true);
-                      }}
-                    >
-                      Read half with a friend
-                    </button>
-                  </div>
-                </section>
-              )}
-            </>
-          )}
-
-          {/* NOW YOU TRY: 15s LIVE VOICE BRIDGE LEAF */}
-          {showTryLeaf && (
-            <section
-              className="lp-enter"
-              style={{ display: "flex", flexDirection: "column", gap: 20 }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "baseline",
-                }}
+            <div className="lg-bar">
+              <button
+                type="button"
+                className="lg-play"
+                onClick={togglePlayPause}
+                aria-label={playing ? "Pause" : "Play"}
               >
-                <h1 className="lp-heading">Now you try.</h1>
+                {playing ? (
+                  <svg width="16" height="18" viewBox="0 0 16 18" fill="currentColor" aria-hidden="true">
+                    <rect x="2" y="1" width="4.5" height="16" rx="1.4" />
+                    <rect x="9.5" y="1" width="4.5" height="16" rx="1.4" />
+                  </svg>
+                ) : (
+                  <svg width="16" height="18" viewBox="0 0 16 18" fill="currentColor" aria-hidden="true">
+                    <path d="M3.5 1.8v14.4c0 .8.9 1.3 1.6.9l11-7.2c.6-.4.6-1.4 0-1.8l-11-7.2c-.7-.4-1.6.1-1.6.9z" />
+                  </svg>
+                )}
+              </button>
+
+              <div className="lg-seg" role="group" aria-label="Language">
                 <button
                   type="button"
-                  className="lp-link"
-                  onClick={() => {
-                    stopAudio();
-                    setShowTryLeaf(false);
-                  }}
+                  className="telugu"
+                  aria-pressed={audioMode === "te"}
+                  onClick={() => chooseLanguage("te")}
+                  lang="te"
                 >
-                  Back to Page 6
+                  తెలుగు
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={audioMode === "en"}
+                  onClick={() => chooseLanguage("en")}
+                >
+                  English
                 </button>
               </div>
+            </div>
 
-              <p className="lp-italic-note">
-                Speak for up to 15 seconds in Telugu or English. Hear yourself back in the other language, in your own voice.
-              </p>
+            {progress > 0 && (
+              <div className="lg-progress" aria-hidden="true">
+                <span style={{ transform: `scaleX(${progress})` }} />
+              </div>
+            )}
+          </section>
 
-              {!consentGiven ? (
-                <div
-                  style={{
-                    borderTop: "1px solid var(--rule-strong)",
-                    paddingTop: 18,
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 14,
-                  }}
-                >
-                  <p className="lp-prose" style={{ margin: 0, fontSize: "1.02rem" }}>
-                    Your recording goes to Sarvam to bridge your voice, then gets deleted immediately. Nothing is saved.
-                  </p>
+          <p className="lg-fine">AI voice · made from Srinivas&apos;s recording</p>
+        </main>
+
+        <div className="lg-dock">
+          <button type="button" className="lg-abaddham" onClick={handleStampPress} lang="te">
+            <span className="te">అబద్ధం!</span>
+            <span className="en">· Lie</span>
+          </button>
+        </div>
+      </div>
+
+      {sheetOpen && (
+        <div
+          className="lg-scrim"
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeSheet();
+          }}
+        >
+          <div className="lg-sheet">
+            <div className="lg-grabber" aria-hidden="true" />
+
+            {/* Speak the challenge */}
+            {stamped && !challengeResult && !showTryLeaf && (
+              <>
+                <h2 className="lg-title">Say what sounds wrong.</h2>
+                <div className="lg-center" style={{ flex: "none", padding: "6px 0" }}>
                   <button
                     type="button"
-                    className="lp-btn-vermilion"
-                    onClick={() => setConsentGiven(true)}
+                    className={`lg-mic ${recordingChallenge ? "rec" : ""}`}
+                    onClick={() => void toggleChallengeRecord()}
+                    disabled={challengeLoading}
+                    aria-label={recordingChallenge ? "Stop and send" : "Speak your challenge"}
                   >
-                    OK, use my voice
-                  </button>
-                </div>
-              ) : (
-                <div
-                  style={{
-                    borderTop: "1px solid var(--rule-strong)",
-                    paddingTop: 22,
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    gap: 14,
-                  }}
-                >
-                  <button
-                    type="button"
-                    className={`lp-rec-circle ${recordingTry ? "recording" : ""}`}
-                    onClick={() => void toggleTryBridgeRecord()}
-                    disabled={tryLoading}
-                    aria-label={recordingTry ? "Stop recording" : "Start recording"}
-                  >
-                    {recordingTry ? (
-                      <span
-                        style={{
-                          width: 22,
-                          height: 22,
-                          borderRadius: 3,
-                          background: "#FBF6EE",
-                        }}
-                      />
+                    {recordingChallenge ? (
+                      <span style={{ width: 24, height: 24, borderRadius: 6, background: "#fff" }} />
                     ) : (
-                      <svg
-                        width="26"
-                        height="26"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                      >
+                      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
                         <rect x="9" y="2" width="6" height="12" rx="3" />
                         <path d="M5 10a7 7 0 0 0 14 0" />
                         <line x1="12" y1="17" x2="12" y2="21" />
                       </svg>
                     )}
                   </button>
-
-                  <p className="lp-italic-note tabular" style={{ textAlign: "center" }}>
-                    {tryLoading
-                      ? "Translating & bridging your voice…"
-                      : recordingTry
-                        ? `Recording… ${elapsedSec}s — tap to stop`
-                        : "Tap to speak (Telugu or English · up to 15s)"}
-                  </p>
-
-                  {tryError && (
-                    <p
-                      style={{
-                        margin: 0,
-                        color: "var(--vermilion-deep)",
-                        fontSize: "0.88rem",
-                        textAlign: "center",
-                      }}
-                    >
-                      {tryError}
+                  {(recordingChallenge || challengeLoading) && (
+                    <p className="lg-body tabular">
+                      {challengeLoading ? "Checking the book…" : `Listening… ${elapsedSec}s · tap to send`}
                     </p>
                   )}
-
-                  {tryResult && (
-                    <div
-                      className="lp-proof-leaf"
-                      style={{ width: "100%", marginTop: 8 }}
-                    >
-                      <p
-                        className={
-                          tryResult.targetLanguage === "te-IN"
-                            ? "lp-prose telugu"
-                            : "lp-prose"
-                        }
-                        style={{ margin: 0 }}
-                      >
-                        {tryResult.translatedText}
-                      </p>
-                      <p className="lp-colophon">
-                        AI voice, made from your recording · Deleted right after
-                      </p>
-                      {tryAudioUrl ? (
-                        <button
-                          type="button"
-                          className="lp-btn-ink"
-                          onClick={() => playTrack(tryAudioUrl, false, false)}
-                        >
-                          Play your bridged voice again
-                        </button>
-                      ) : (
-                        tryResult.fallbackReason && (
-                          <p className="lp-italic-note">{tryResult.fallbackReason}</p>
-                        )
-                      )}
-                    </div>
-                  )}
                 </div>
-              )}
-
-              <hr className="lp-rule" />
-
-              {!showCreateRoom ? (
                 <button
                   type="button"
-                  className="lp-btn-ink"
-                  onClick={() => setShowCreateRoom(true)}
+                  className="lg-glass-btn"
+                  onClick={() => void runSampleChallenge()}
+                  disabled={challengeLoading || recordingChallenge}
                 >
+                  Use a sample challenge
+                </button>
+                {challengeError && <p className="lg-error">{challengeError}</p>}
+              </>
+            )}
+
+            {/* Verdict + proof */}
+            {challengeResult && !showTryLeaf && (
+              <>
+                <span
+                  className={`lg-verdict ${
+                    challengeResult.verdict === "honest_film" || challengeResult.verdict === "caught" ? "red" : ""
+                  }`}
+                >
+                  {verdictStampLabel(challengeResult.verdict)}
+                </span>
+                <p className="lg-said">&ldquo;{challengeResult.accusationText}&rdquo;</p>
+                {challengeResult.proofCaption && (
+                  <blockquote className="lg-proof">
+                    <p>&ldquo;{challengeResult.proofCaption}&rdquo;</p>
+                    <cite>Homer, The Odyssey · Book XXIV</cite>
+                  </blockquote>
+                )}
+                {challengeResult.proofAudioUrl && (
+                  <button
+                    type="button"
+                    className="lg-text"
+                    onClick={() => playTrack(challengeResult.proofAudioUrl!, false, false)}
+                  >
+                    Hear the proof line
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="lg-cta wide"
+                  onClick={() => {
+                    stopAudio();
+                    setShowTryLeaf(true);
+                  }}
+                >
+                  Try your own voice
+                </button>
+              </>
+            )}
+
+            {/* Now you try: live voice bridge */}
+            {showTryLeaf && !showCreateRoom && (
+              <>
+                {!consentGiven ? (
+                  <>
+                    <h2 className="lg-title">Now you try.</h2>
+                    <p className="lg-body">
+                      Your recording goes to Sarvam to bridge your voice, then gets deleted immediately. Nothing is saved.
+                    </p>
+                    <button type="button" className="lg-cta wide" onClick={() => setConsentGiven(true)}>
+                      OK, use my voice
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    {!tryResult && <h2 className="lg-title">Speak in Telugu or English.</h2>}
+                    <div className="lg-center" style={{ flex: "none", padding: "4px 0" }}>
+                      {!tryResult && (
+                        <button
+                          type="button"
+                          className={`lg-mic ${recordingTry ? "rec" : ""}`}
+                          onClick={() => void toggleTryBridgeRecord()}
+                          disabled={tryLoading}
+                          aria-label={recordingTry ? "Stop recording" : "Start recording"}
+                        >
+                          {recordingTry ? (
+                            <span style={{ width: 24, height: 24, borderRadius: 6, background: "#fff" }} />
+                          ) : (
+                            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                              <rect x="9" y="2" width="6" height="12" rx="3" />
+                              <path d="M5 10a7 7 0 0 0 14 0" />
+                              <line x1="12" y1="17" x2="12" y2="21" />
+                            </svg>
+                          )}
+                        </button>
+                      )}
+                      {(recordingTry || tryLoading) && (
+                        <p className="lg-body tabular">
+                          {tryLoading ? "Bridging your voice…" : `Recording… ${elapsedSec}s · tap to stop`}
+                        </p>
+                      )}
+                    </div>
+                    {tryError && <p className="lg-error">{tryError}</p>}
+                    {tryResult && (
+                      <>
+                        <div className="lg-proof">
+                          <p className={tryResult.targetLanguage === "te-IN" ? "telugu" : ""}>
+                            {tryResult.translatedText}
+                          </p>
+                          <cite>AI voice, made from your recording · Deleted right after</cite>
+                        </div>
+                        {tryAudioUrl ? (
+                          <button
+                            type="button"
+                            className="lg-glass-btn"
+                            onClick={() => playTrack(tryAudioUrl, false, false)}
+                          >
+                            Play again
+                          </button>
+                        ) : (
+                          tryResult.fallbackReason && <p className="lg-body">{tryResult.fallbackReason}</p>
+                        )}
+                      </>
+                    )}
+                  </>
+                )}
+                <button type="button" className="lg-text" onClick={() => setShowCreateRoom(true)}>
                   Read half with a friend
                 </button>
-              ) : (
-                <RoomCreatorInline onClose={() => setShowCreateRoom(false)} />
-              )}
-            </section>
-          )}
-        </main>
-      </div>
+              </>
+            )}
+
+            {showTryLeaf && showCreateRoom && (
+              <RoomCreatorInline onClose={() => setShowCreateRoom(false)} />
+            )}
+
+            <button type="button" className="lg-text" onClick={closeSheet}>
+              Close
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

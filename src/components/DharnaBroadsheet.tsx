@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { DharnaStage } from "@/lib/dharna";
 import { ATTIC_CAST, DharnaScene, type AtticCharacter } from "./DharnaScene";
-import { Logo } from "./Logo";
+import { Ambient, BackChevron } from "./HomeLanding";
 
 export type BroadsheetNote = {
   id: string;
@@ -19,8 +18,6 @@ type FreshResponse = {
   speaker?: string;
   fallbackLineId?: string;
 };
-
-const ROMAN = ["I", "II", "III", "IV", "V", "VI"];
 
 export function DharnaBroadsheet({
   roomId,
@@ -165,22 +162,14 @@ export function DharnaBroadsheet({
   const isTelugu = /[\u0C00-\u0C7F]/.test(displayText);
 
   return (
-    <div className="lp-desk">
-      <div className="lp-page lp-page-dharna">
-        {/* ELEMENT 1: TUCKED-IN LETTERPRESS BOOKMARK */}
-        <header className="lp-bookmark">
-          <div className="lp-bookmark-head">
-            <Link href="/" style={{ textDecoration: "none" }}>
-              <Logo inverted />
-            </Link>
-            <span
-              className="lp-folio-num"
-              style={{ color: "var(--terracotta-light)" }}
-            >
-              Part {ROMAN[part - 1] ?? part} · Dharna
-            </span>
-          </div>
+    <div className="lg-canvas aegean">
+      <Ambient aegean />
+      <div className="lg-col">
+        <header className="lg-top">
+          <BackChevron href="/" />
+        </header>
 
+        <div className="lg-cast lg-smoked" role="tablist" aria-label="Odyssey cast on dharna">
           <DharnaScene
             activeCharacter={selectedChar}
             availableCast={availableCast}
@@ -191,81 +180,59 @@ export function DharnaBroadsheet({
               setSelectedChar(character);
             }}
           />
-        </header>
+        </div>
 
-        {/* ELEMENT 2 & 3: ONE EDITORIAL PROTEST QUOTE + ONE TACTILE PLAY CONTROL */}
-        <main
-          style={{
-            flex: 1,
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between",
-            gap: 24,
-            padding: "28px 0 18px",
-          }}
-        >
-          <section className="lp-enter" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <h1 className="lp-heading">
-                {stalledName}, the cast is on dharna.
-              </h1>
-              <p className="lp-italic-note">
-                {waitingName} is still waiting on Part {part}.
-              </p>
-            </div>
-
-            <hr className="lp-rule" />
-
-            <blockquote style={{ margin: 0, display: "flex", flexDirection: "column", gap: 10 }}>
-              <p
-                className={isTelugu ? "lp-prose telugu" : "lp-prose"}
-                style={{ margin: 0, fontSize: "1.26rem", lineHeight: 1.62 }}
-              >
-                &ldquo;{displayText}&rdquo;
-              </p>
-              <footer className="lp-italic-note">— {displaySpeaker}</footer>
-            </blockquote>
-          </section>
-
-          <section style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
-            <button
-              type="button"
-              className="lp-btn-vermilion"
-              onClick={togglePlay}
-            >
-              {playing ? "Stop voice note" : `Play ${displaySpeaker}'s voice note`}
-            </button>
-
-            <button
-              type="button"
-              className="lp-link"
-              onClick={() => void requestFreshLine()}
-              disabled={freshLoading}
-            >
-              {freshLoading ? "Writing a fresh line…" : "Fresh line"}
-            </button>
-
-            {audioError && (
-              <p style={{ margin: 0, color: "var(--vermilion-deep)", fontSize: "0.86rem" }}>
-                {audioError}
-              </p>
-            )}
-          </section>
+        <main className="lg-stage-wrap">
+          <blockquote
+            key={`${displaySpeaker}-${displayText}`}
+            className="lg-quote lg-glass swap"
+            style={{ margin: 0 }}
+          >
+            <p className={isTelugu ? "telugu" : ""} lang={isTelugu ? "te" : "en"}>
+              &ldquo;{displayText}&rdquo;
+            </p>
+            <footer>— {displaySpeaker}</footer>
+          </blockquote>
+          {audioError && <p className="lg-error">{audioError}</p>}
         </main>
 
-        {footerLink && (
-          <footer
-            style={{
-              paddingTop: 14,
-              borderTop: "1px solid var(--rule)",
-              textAlign: "center",
-            }}
-          >
-            <Link href={footerLink.href} className="lp-link" style={{ fontSize: "0.84rem" }}>
-              {footerLink.label}
-            </Link>
-          </footer>
-        )}
+        <div className="lg-dock">
+          <div className="lg-row">
+            <button
+              type="button"
+              className="lg-playcap"
+              onClick={togglePlay}
+              aria-label={playing ? `Pause ${displaySpeaker}` : `Play ${displaySpeaker}`}
+            >
+              {playing ? (
+                <span className="lg-wave" aria-hidden="true">
+                  <i /><i /><i /><i />
+                </span>
+              ) : (
+                <svg width="15" height="17" viewBox="0 0 16 18" fill="currentColor" aria-hidden="true">
+                  <path d="M3.5 1.8v14.4c0 .8.9 1.3 1.6.9l11-7.2c.6-.4.6-1.4 0-1.8l-11-7.2c-.7-.4-1.6.1-1.6.9z" />
+                </svg>
+              )}
+              <span>{playing ? "Playing" : "Play"}</span>
+            </button>
+            <button
+              type="button"
+              className="lg-round"
+              onClick={() => void requestFreshLine()}
+              disabled={freshLoading}
+              aria-label="Fresh line"
+            >
+              <svg
+                className={freshLoading ? "lg-spin" : ""}
+                width="22" height="22" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+              >
+                <path d="M20 11a8 8 0 1 0-2.3 6.3" />
+                <path d="M20 4v7h-7" />
+              </svg>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

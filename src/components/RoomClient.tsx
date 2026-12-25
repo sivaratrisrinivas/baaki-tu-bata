@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChunkedRecorder } from "@/lib/chunked-recorder";
 import type { RoomClientState } from "@/lib/room-view";
-import { Logo } from "./Logo";
+import { Ambient, BackChevron } from "./HomeLanding";
 
 const ROMAN = ["I", "II", "III", "IV", "V", "VI"];
 
@@ -12,18 +12,11 @@ function romanPart(n: number): string {
   return ROMAN[n - 1] ?? String(n);
 }
 
-function fmtTime(sec: number): string {
-  if (!Number.isFinite(sec) || sec < 0) return "0:00";
-  const m = Math.floor(sec / 60);
-  const s = Math.floor(sec % 60);
-  return `${m}:${String(s).padStart(2, "0")}`;
-}
-
 function verdictStampLabel(verdict: string | null): string {
-  if (verdict === "honest_film") return "THE FILM CHANGED IT";
-  if (verdict === "honest_book") return "HONEST · IN THE BOOK";
-  if (verdict === "caught") return "CAUGHT · NOT IN THE BOOK";
-  return "YOU TWO DECIDE";
+  if (verdict === "honest_film") return "The film changed it";
+  if (verdict === "honest_book") return "Honest · In the book";
+  if (verdict === "caught") return "Caught";
+  return "You two decide";
 }
 
 export function RoomClient({
@@ -409,539 +402,387 @@ export function RoomClient({
   const needsConsentBeforeTell =
     state.isMyTurn && state.phase === "telling" && state.me === "B" && !state.voiceConsentB;
 
+  const tellerFacingChallenge = Boolean(
+    state.activeChallenge && state.activeChallenge.teller === state.me,
+  );
+  const listening =
+    state.phase === "listening" && state.isMyTurn && Boolean(state.incomingTelling) && !tellerFacingChallenge;
+  const reading = state.phase === "reading" && state.isMyTurn && Boolean(state.part) && !tellerFacingChallenge;
+
+  const playIncoming = (variant: "bridged" | "original") => {
+    const t = state.incomingTelling;
+    if (!t) return;
+    const v = t.hasBridgedAudio && variant === "bridged" ? "bridged" : "original";
+    playUrl(
+      `/api/rooms/${state.id}/audio/${t.id}?k=${encodeURIComponent(token)}&variant=${v}`,
+      true,
+    );
+  };
+
   return (
-    <div className="lp-desk">
-      <div className="lp-page">
-        <header className="lp-runhead">
-          <Link href="/" style={{ textDecoration: "none" }}>
-            <Logo />
-          </Link>
-          <span className="lp-folio-num tabular">
-            Part {romanPart(state.currentPart)} · Page {state.currentPart}
-          </span>
+    <div className="lg-canvas">
+      <Ambient />
+      <div className="lg-col">
+        <header className="lg-top">
+          <BackChevron href="/" />
         </header>
 
         <main
-          style={{
-            flex: 1,
-            display: "flex",
-            flexDirection: "column",
-            gap: 24,
-            padding: "24px 0 22px",
-          }}
+          className="lg-stage-wrap"
+          style={reading ? { justifyContent: "flex-start", overflowY: "auto" } : undefined}
         >
-          {/* ACTIVE CHALLENGE FOR TELLER */}
-          {state.activeChallenge && state.activeChallenge.teller === state.me && (
-            <section className="lp-proof-leaf" style={{ borderTop: "none", paddingTop: 0 }}>
-              <span className="lp-verdict-stamp vermilion">
-                అబద్ధం! · {state.friendName} called you out
+          {/* TELLER: PROVE IT */}
+          {tellerFacingChallenge && state.activeChallenge && (
+            <section className="lg-panel lg-glass">
+              <span className="lg-verdict red">
+                <span className="telugu" lang="te">అబద్ధం!</span>&nbsp;· {state.friendName} called you out
               </span>
-              <h1 className="lp-heading">Prove it from your page.</h1>
-              <p className="lp-italic-note">
+              <p className="lg-said">
                 {state.friendName} said: &ldquo;{state.activeChallenge.accusationText}&rdquo;
               </p>
-
               {state.activeChallenge.proofLineForTeller && (
                 <blockquote
-                  className={
-                    state.me === "B" &&
-                    !readInEnglish &&
-                    state.activeChallenge.proofLineForTeller.te
-                      ? "lp-proof-quote telugu"
-                      : "lp-proof-quote"
+                  className="lg-proof"
+                  lang={
+                    state.me === "B" && !readInEnglish && state.activeChallenge.proofLineForTeller.te
+                      ? "te"
+                      : "en"
                   }
-                  style={{ fontStyle: "normal" }}
                 >
-                  &ldquo;
-                  {state.me === "B" &&
-                  !readInEnglish &&
-                  state.activeChallenge.proofLineForTeller.te
-                    ? state.activeChallenge.proofLineForTeller.te
-                    : state.activeChallenge.proofLineForTeller.en}
-                  &rdquo;
+                  <p
+                    className={
+                      state.me === "B" && !readInEnglish && state.activeChallenge.proofLineForTeller.te
+                        ? "telugu"
+                        : ""
+                    }
+                  >
+                    &ldquo;
+                    {state.me === "B" && !readInEnglish && state.activeChallenge.proofLineForTeller.te
+                      ? state.activeChallenge.proofLineForTeller.te
+                      : state.activeChallenge.proofLineForTeller.en}
+                    &rdquo;
+                  </p>
                 </blockquote>
               )}
-
-              <button
-                type="button"
-                className="lp-btn-vermilion"
-                onClick={() => void toggleProofRecord()}
-                disabled={proofBusy}
-              >
-                {proofBusy
-                  ? "Checking your proof…"
-                  : recordingProof
-                    ? `Recording proof… ${elapsedSec}s — tap to send`
-                    : "Read this line aloud to prove it"}
-              </button>
             </section>
           )}
 
-          {/* LATEST RESOLVED VERDICT */}
+          {/* RESOLVED VERDICT */}
           {state.latestResolvedChallenge && !state.activeChallenge && (
-            <section className="lp-proof-leaf" style={{ borderTop: "none", paddingTop: 0 }}>
+            <section className="lg-panel lg-glass">
               <span
-                className={`lp-verdict-stamp ${
+                className={`lg-verdict ${
                   state.latestResolvedChallenge.verdict === "honest_film" ||
                   state.latestResolvedChallenge.verdict === "caught"
-                    ? "vermilion"
+                    ? "red"
                     : ""
                 }`}
               >
                 {verdictStampLabel(state.latestResolvedChallenge.verdict)}
               </span>
-              <h2 className="lp-heading">{state.latestResolvedChallenge.verdictText}</h2>
+              <p className="lg-body" style={{ color: "var(--lg-ink)" }}>
+                {state.latestResolvedChallenge.verdictText}
+              </p>
               {state.latestResolvedChallenge.proofCaption && (
-                <blockquote className="lp-proof-quote">
-                  &ldquo;{state.latestResolvedChallenge.proofCaption}&rdquo;
+                <blockquote className="lg-proof">
+                  <p>&ldquo;{state.latestResolvedChallenge.proofCaption}&rdquo;</p>
                 </blockquote>
               )}
-              <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+              <div className="lg-row" style={{ flexWrap: "wrap" }}>
                 {state.latestResolvedChallenge.hasProofBridgedAudio && (
                   <button
                     type="button"
-                    className="lp-link"
+                    className="lg-text"
                     onClick={() =>
                       playUrl(
                         `/api/rooms/${state.id}/audio/${state.latestResolvedChallenge!.tellingId}?k=${encodeURIComponent(token)}&challengeId=${state.latestResolvedChallenge!.id}&variant=proofBridged`,
                       )
                     }
                   >
-                    Hear proof (English voice)
+                    Hear proof
                   </button>
                 )}
                 {state.latestResolvedChallenge.hasProofAudio && (
                   <button
                     type="button"
-                    className="lp-link"
+                    className="lg-text"
                     onClick={() =>
                       playUrl(
                         `/api/rooms/${state.id}/audio/${state.latestResolvedChallenge!.tellingId}?k=${encodeURIComponent(token)}&challengeId=${state.latestResolvedChallenge!.id}&variant=proof`,
                       )
                     }
                   >
-                    Hear original proof
+                    Original proof
                   </button>
                 )}
               </div>
-              <hr className="lp-rule" />
             </section>
           )}
 
           {/* FINISHED */}
           {state.phase === "finished" && (
-            <section
-              className="lp-enter"
-              style={{
-                flex: 1,
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "center",
-                gap: 18,
-              }}
-            >
-              <p className="lp-italic-note">Finis · Parts I–VI</p>
-              <h1 className="lp-cover-title">You finished The Odyssey together.</h1>
-              <p className="lp-italic-note">
-                All recordings and saved voices from this room have been deleted.
-              </p>
-              <Link href="/" className="lp-btn-vermilion" style={{ marginTop: 8 }}>
-                Back to the cover
-              </Link>
-            </section>
+            <div className="lg-center">
+              <h1 className="lg-hero-title" style={{ margin: 0, fontFamily: "var(--lg-ui)", fontWeight: 700, fontSize: 34, letterSpacing: "-0.03em", lineHeight: 1.08 }}>
+                You finished The Odyssey together.
+              </h1>
+              <p className="lg-fine">All recordings and saved voices from this room have been deleted.</p>
+            </div>
           )}
 
-          {/* READING PHASE */}
-          {state.phase === "reading" && state.isMyTurn && state.part && (
-            <section className="lp-enter" style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "baseline",
-                  gap: 12,
-                }}
-              >
-                <h1 className="lp-heading">{state.part.title}</h1>
+          {/* READING */}
+          {reading && state.part && (
+            <section className="lg-read lg-glass">
+              <div className="lg-read-head">
+                <h1>{state.part.title}</h1>
                 {state.me === "B" && state.part.paragraphsTe && (
-                  <button
-                    type="button"
-                    className="lp-link"
-                    style={{ whiteSpace: "nowrap", fontSize: "0.84rem" }}
-                    onClick={() => setReadInEnglish((v) => !v)}
-                  >
-                    {readInEnglish ? "Read in Telugu" : "Read in English"}
-                  </button>
+                  <div className="lg-seg" role="group" aria-label="Reading language">
+                    <button type="button" className="telugu" aria-pressed={!readInEnglish} onClick={() => setReadInEnglish(false)} lang="te">
+                      తెలుగు
+                    </button>
+                    <button type="button" aria-pressed={readInEnglish} onClick={() => setReadInEnglish(true)}>
+                      English
+                    </button>
+                  </div>
                 )}
               </div>
-
               <article
                 className={
-                  state.me === "B" && !readInEnglish && state.part.paragraphsTe
-                    ? "lp-prose telugu"
-                    : "lp-prose"
+                  state.me === "B" && !readInEnglish && state.part.paragraphsTe ? "lp-prose telugu" : "lp-prose"
                 }
               >
                 {(state.me === "B" && !readInEnglish && state.part.paragraphsTe
                   ? state.part.paragraphsTe
                   : state.part.paragraphs
-                ).map((para, idx) => (
-                  <p key={idx}>{para}</p>
+                ).map((para, i) => (
+                  <p key={i}>{para}</p>
                 ))}
               </article>
-
-              <hr className="lp-rule" />
-
-              <button
-                type="button"
-                className="lp-btn-vermilion"
-                onClick={() => void advancePhase()}
-              >
-                I&apos;ve read it — tell {state.friendName}
-              </button>
             </section>
           )}
 
-          {/* VOICE CONSENT LEAF */}
-          {needsConsentBeforeTell && (
-            <section
-              className="lp-enter"
-              style={{
-                flex: 1,
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "center",
-                gap: 18,
-              }}
-            >
-              <h1 className="lp-heading">
+          {/* VOICE CONSENT */}
+          {needsConsentBeforeTell && !tellerFacingChallenge && (
+            <section className="lg-panel lg-glass">
+              <h1 className="lg-title">
                 Speak in Telugu. {state.friendName} hears you in English.
               </h1>
-              <p className="lp-prose" style={{ margin: 0 }}>
+              <p className="lg-body">
                 Your friend will hear you in English, in an AI copy of your voice. Recordings go to Sarvam and are deleted when you finish the book—or anytime you tap delete.
               </p>
-              <button
-                type="button"
-                className="lp-btn-vermilion"
-                onClick={() => void grantVoiceConsent()}
-                disabled={consentSaving}
-              >
-                {consentSaving ? "Saving…" : "OK, use my voice"}
-              </button>
             </section>
           )}
 
-          {/* TELLING PHASE */}
-          {state.phase === "telling" && state.isMyTurn && !needsConsentBeforeTell && (
-            <section
-              className="lp-enter"
-              style={{
-                flex: 1,
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 20,
-                textAlign: "center",
-              }}
-            >
-              <h1 className="lp-heading">
+          {/* TELLING */}
+          {state.phase === "telling" && state.isMyTurn && !needsConsentBeforeTell && !tellerFacingChallenge && (
+            <div className="lg-center">
+              <h1 className="lg-title" style={{ fontSize: 26 }}>
                 Tell {state.friendName} Part {romanPart(state.currentPart)}
                 {state.me === "B" ? " in Telugu" : ""}.
               </h1>
-
-              <p className="lp-italic-note" style={{ maxWidth: "42ch" }}>
-                {state.me === "B"
-                  ? "Speak naturally like you're talking over chai. We'll bridge it to English in your own voice."
-                  : "Tell the story in your own words. Once the key events land, Part " +
-                    romanPart(state.currentPart + 1) +
-                    " unlocks."}
-              </p>
-
               <button
                 type="button"
-                className={`lp-rec-circle ${recording ? "recording" : ""}`}
+                className={`lg-mic ${recording ? "rec" : ""}`}
                 onClick={() => void toggleTellRecord()}
                 disabled={submitting}
                 aria-label={recording ? "Stop recording" : "Start telling"}
               >
                 {recording ? (
-                  <span
-                    style={{
-                      width: 22,
-                      height: 22,
-                      borderRadius: 3,
-                      background: "#FBF6EE",
-                    }}
-                  />
-                ) : (
-                  <svg
-                    width="26"
-                    height="26"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                  >
-                    <rect x="9" y="2" width="6" height="12" rx="3" />
-                    <path d="M5 10a7 7 0 0 0 14 0" />
-                    <line x1="12" y1="17" x2="12" y2="21" />
-                  </svg>
-                )}
+                        <span style={{ width: 24, height: 24, borderRadius: 6, background: "#fff" }} />
+                      ) : (
+                        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                          <rect x="9" y="2" width="6" height="12" rx="3" />
+                          <path d="M5 10a7 7 0 0 0 14 0" />
+                          <line x1="12" y1="17" x2="12" y2="21" />
+                        </svg>
+                      )}
               </button>
-
-              <p className="lp-italic-note tabular">
-                {submitting
-                  ? "Checking your telling & bridging voice…"
-                  : recording
-                    ? `Recording… ${elapsedSec}s — tap to send`
-                    : "Tap to speak (chunks every 25s automatically)"}
-              </p>
-
+              {(recording || submitting) && (
+                <p className="lg-body tabular">
+                  {submitting ? "Checking your telling…" : `Recording… ${elapsedSec}s · tap to send`}
+                </p>
+              )}
               {nudge && (
-                <div
-                  style={{
-                    width: "100%",
-                    borderTop: "1px solid var(--rule-strong)",
-                    paddingTop: 14,
-                    textAlign: "left",
-                  }}
-                >
-                  <p className="lp-prose" style={{ margin: 0, fontWeight: 500 }}>
-                    {nudge}
-                  </p>
-                  <p className="lp-italic-note" style={{ marginTop: 6 }}>
-                    Tap the button and add just that part — we kept what you already told.
-                  </p>
+                <div className="lg-proof" style={{ width: "100%" }}>
+                  <p>{nudge}</p>
+                  <cite>Add just that part — we kept what you already told.</cite>
                 </div>
               )}
-            </section>
+              {previousTranscript ? <span hidden>{previousTranscript}</span> : null}
+            </div>
           )}
 
-          {/* LISTENING PHASE — LIVING INK + WET RED STAMP */}
-          {state.phase === "listening" && state.isMyTurn && state.incomingTelling && (
-            <section
-              className="lp-enter"
-              style={{
-                flex: 1,
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "space-between",
-                gap: 24,
-              }}
-            >
-              <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                <p className="lp-italic-note">
-                  {state.friendName} tells Part {romanPart(state.incomingTelling.partNumber)}:
-                </p>
-
+          {/* LISTENING */}
+          {listening && state.incomingTelling && (
+            <>
+              <section className="lg-stage lg-glass">
                 {state.incomingTelling.bridgeFallback && state.incomingTelling.fallbackReason && (
-                  <p className="lp-italic-note" style={{ color: "var(--vermilion-deep)" }}>
-                    {state.incomingTelling.fallbackReason}
-                  </p>
+                  <p className="lg-error">{state.incomingTelling.fallbackReason}</p>
                 )}
-
                 {state.incomingTelling.englishCaption && (
-                  <p className="lp-prose" style={{ margin: 0, fontSize: "1.2rem" }}>
+                  <p
+                    className="lp-prose"
+                    style={{ margin: 0, fontSize: "1.25rem", lineHeight: 1.55, fontFamily: "var(--lg-serif)" }}
+                  >
                     {state.incomingTelling.englishCaption}
                   </p>
                 )}
-
-                <div className="lp-ink-track" aria-hidden="true">
-                  <div
-                    className="lp-ink-fill"
-                    style={{ transform: `scaleX(${playProgress})` }}
-                  />
-                </div>
-
-                <div className="lp-play-row">
+                <div className="lg-bar">
                   <button
                     type="button"
-                    className="lp-play-trigger"
+                    className="lg-play"
+                    aria-label={playingAudio ? "Pause" : "Play"}
                     onClick={() => {
                       if (playingAudio) {
                         stopAudio();
                         return;
                       }
-                      const variant =
-                        state.incomingTelling!.hasBridgedAudio && audioVariant === "bridged"
-                          ? "bridged"
-                          : "original";
-                      playUrl(
-                        `/api/rooms/${state.id}/audio/${state.incomingTelling!.id}?k=${encodeURIComponent(token)}&variant=${variant}`,
-                        true,
-                      );
+                      playIncoming(audioVariant);
                     }}
                   >
-                    <span className="lp-play-dot" aria-hidden="true">
-                      {playingAudio ? (
-                        <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor">
-                          <rect x="1.5" y="1" width="2.5" height="8" />
-                          <rect x="6" y="1" width="2.5" height="8" />
-                        </svg>
-                      ) : (
-                        <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor">
-                          <polygon points="2,1 9,5 2,9" />
-                        </svg>
-                      )}
-                    </span>
-                    <span>
-                      {playingAudio
-                        ? "Pause"
-                        : state.incomingTelling.hasBridgedAudio && audioVariant === "bridged"
-                          ? `Listen in English (${state.friendName}'s voice)`
-                          : `Listen to ${state.friendName}`}
-                    </span>
+                    {playingAudio ? (
+                      <svg width="16" height="18" viewBox="0 0 16 18" fill="currentColor" aria-hidden="true">
+                        <rect x="2" y="1" width="4.5" height="16" rx="1.4" />
+                        <rect x="9.5" y="1" width="4.5" height="16" rx="1.4" />
+                      </svg>
+                    ) : (
+                      <svg width="16" height="18" viewBox="0 0 16 18" fill="currentColor" aria-hidden="true">
+                        <path d="M3.5 1.8v14.4c0 .8.9 1.3 1.6.9l11-7.2c.6-.4.6-1.4 0-1.8l-11-7.2c-.7-.4-1.6.1-1.6.9z" />
+                      </svg>
+                    )}
                   </button>
-
-                  <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                    {state.incomingTelling.hasBridgedAudio && (
+                  {state.incomingTelling.hasBridgedAudio && (
+                    <div className="lg-seg" role="group" aria-label="Voice">
                       <button
                         type="button"
-                        className="lp-link"
-                        style={{ fontSize: "0.84rem" }}
+                        aria-pressed={audioVariant === "bridged"}
                         onClick={() => {
-                          const next = audioVariant === "bridged" ? "original" : "bridged";
-                          setAudioVariant(next);
-                          playUrl(
-                            `/api/rooms/${state.id}/audio/${state.incomingTelling!.id}?k=${encodeURIComponent(token)}&variant=${next}`,
-                            true,
-                          );
+                          if (audioVariant === "bridged") return;
+                          setAudioVariant("bridged");
+                          playIncoming("bridged");
                         }}
                       >
-                        {audioVariant === "bridged" ? "Hear the original" : "English voice"}
+                        English
                       </button>
-                    )}
-                    <span className="lp-colophon tabular" style={{ fontSize: "0.78rem" }}>
-                      {fmtTime(playTime)}
-                      {playDuration > 0 ? ` / ${fmtTime(playDuration)}` : ""}
-                    </span>
+                      <button
+                        type="button"
+                        aria-pressed={audioVariant === "original"}
+                        onClick={() => {
+                          if (audioVariant === "original") return;
+                          setAudioVariant("original");
+                          playIncoming("original");
+                        }}
+                      >
+                        Original
+                      </button>
+                    </div>
+                  )}
+                </div>
+                {playProgress > 0 && (
+                  <div className="lg-progress" aria-hidden="true">
+                    <span style={{ transform: `scaleX(${playProgress})` }} />
                   </div>
-                </div>
-
-                <p className="lp-colophon">
-                  {state.incomingTelling.wasBridged && audioVariant === "bridged"
-                    ? `AI voice, made from ${state.friendName}'s recording`
-                    : state.incomingTelling.bridgeFallback
-                      ? "Original voice + English captions"
-                      : `${state.friendName}'s voice recording`}
-                </p>
-              </div>
-
-              <div
-                style={{
-                  borderTop: "1px solid var(--rule)",
-                  paddingTop: 20,
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  gap: 14,
-                }}
-              >
-                <div className="lp-stamp-wrap" style={{ width: "100%" }}>
-                  <button
-                    type="button"
-                    className={`lp-stamp-btn ${recordingChallenge ? "recording" : ""}`}
-                    onClick={() => void toggleChallengeRecord()}
-                    disabled={challengeBusy}
-                  >
-                    <span className="lp-stamp-te tabular">
-                      {recordingChallenge ? `Listening… ${elapsedSec}s` : "అబద్ధం!"}
-                    </span>
-                    <span className="lp-stamp-sub">
-                      {challengeBusy
-                        ? "Checking with Prism…"
-                        : recordingChallenge
-                          ? "Tap to send challenge"
-                          : "Stamp to call it out · Lie!"}
-                    </span>
-                  </button>
-                </div>
-
-                {challengeMsg && (
-                  <p className="lp-italic-note" style={{ color: "var(--ink)" }}>
-                    {challengeMsg}
-                  </p>
                 )}
-
-                <button
-                  type="button"
-                  className="lp-link"
-                  onClick={() => void advancePhase()}
-                >
-                  Unlock &amp; read Part {romanPart(state.currentPart)} →
-                </button>
-              </div>
-            </section>
-          )}
-
-          {/* WAITING ON FRIEND */}
-          {state.phase !== "finished" &&
-            !state.isMyTurn &&
-            !(state.activeChallenge && state.activeChallenge.teller === state.me) && (
-              <section
-                className="lp-enter"
-                style={{
-                  flex: 1,
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "center",
-                  gap: 18,
-                }}
-              >
-                <h1 className="lp-heading">Waiting on {state.friendName}.</h1>
-                <p className="lp-italic-note">
-                  It&apos;s {state.friendName}&apos;s turn on Part {romanPart(state.currentPart)}. This page updates automatically.
-                </p>
-
-                {state.canAcceptFriendTelling && state.latestFriendTelling && (
-                  <button
-                    type="button"
-                    className="lp-btn-vermilion"
-                    onClick={() => void acceptFriendTelling()}
-                  >
-                    Accept {state.friendName}&apos;s telling anyway
-                  </button>
-                )}
-
-                <Link href={`/dharna/${state.id}`} className="lp-btn-ink">
-                  Send the Odyssey Dharna →
-                </Link>
               </section>
-            )}
-
-          {error && (
-            <p style={{ margin: 0, color: "var(--vermilion-deep)", fontSize: "0.88rem" }}>
-              {error}
-            </p>
+              <p className="lg-fine">
+                {state.incomingTelling.wasBridged && audioVariant === "bridged"
+                  ? `AI voice, made from ${state.friendName}'s recording`
+                  : state.incomingTelling.bridgeFallback
+                    ? "Original voice + English captions"
+                    : `${state.friendName}'s voice recording`}
+              </p>
+              {challengeMsg && <p className="lg-said">{challengeMsg}</p>}
+            </>
           )}
+
+          {/* WAITING */}
+          {state.phase !== "finished" && !state.isMyTurn && !tellerFacingChallenge && (
+            <div className="lg-center">
+              <h1 className="lg-title" style={{ fontSize: 28 }}>Waiting on {state.friendName}.</h1>
+              {state.canAcceptFriendTelling && state.latestFriendTelling && (
+                <button type="button" className="lg-glass-btn" onClick={() => void acceptFriendTelling()}>
+                  Accept {state.friendName}&apos;s telling anyway
+                </button>
+              )}
+            </div>
+          )}
+
+          {error && <p className="lg-error">{error}</p>}
         </main>
 
-        <footer
-          style={{
-            paddingTop: 14,
-            borderTop: "1px solid var(--rule)",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: 12,
-            flexWrap: "wrap",
-          }}
-        >
-          <span className="lp-colophon">Recordings go to Sarvam.</span>
-          {state.hasAnyAudio && (
+        <div className="lg-dock">
+          {tellerFacingChallenge && (
             <button
               type="button"
-              className="lp-link"
-              style={{ fontSize: "0.78rem", minHeight: 28, padding: 0 }}
-              onClick={() => void deleteVoiceAndAudio()}
-              disabled={deletingAudio}
+              className={`lg-cta wide ${recordingProof ? "" : ""}`}
+              onClick={() => void toggleProofRecord()}
+              disabled={proofBusy}
             >
-              {deletingAudio ? "Deleting…" : "Delete voice & audio"}
+              {proofBusy
+                ? "Checking your proof…"
+                : recordingProof
+                  ? `Recording… ${elapsedSec}s · tap to send`
+                  : "Read this line aloud"}
             </button>
           )}
-          {deleteNotice && <span className="lp-colophon">{deleteNotice}</span>}
-        </footer>
+
+          {reading && (
+            <button type="button" className="lg-cta wide" onClick={() => void advancePhase()}>
+              I&apos;ve read it — tell {state.friendName}
+            </button>
+          )}
+
+          {needsConsentBeforeTell && !tellerFacingChallenge && (
+            <button
+              type="button"
+              className="lg-cta wide"
+              onClick={() => void grantVoiceConsent()}
+              disabled={consentSaving}
+            >
+              {consentSaving ? "Saving…" : "OK, use my voice"}
+            </button>
+          )}
+
+          {listening && (
+            <>
+              <button
+                type="button"
+                className={`lg-abaddham ${recordingChallenge ? "rec" : ""}`}
+                onClick={() => void toggleChallengeRecord()}
+                disabled={challengeBusy}
+              >
+                <span className="te tabular" lang="te">
+                  {recordingChallenge ? `${elapsedSec}s` : "అబద్ధం!"}
+                </span>
+                <span className="en">
+                  {challengeBusy ? "Checking…" : recordingChallenge ? "· tap to send" : "· Lie"}
+                </span>
+              </button>
+              <button type="button" className="lg-text" onClick={() => void advancePhase()}>
+                Read Part {romanPart(state.currentPart)}
+              </button>
+            </>
+          )}
+
+          {state.phase !== "finished" && !state.isMyTurn && !tellerFacingChallenge && (
+            <Link href={`/dharna/${state.id}`} className="lg-cta" style={{ minWidth: 240 }}>
+              Send the Odyssey Dharna
+            </Link>
+          )}
+
+          {state.phase === "finished" && (
+            <Link href="/" className="lg-cta" style={{ minWidth: 200 }}>
+              Back home
+            </Link>
+          )}
+
+          {state.hasAnyAudio && state.phase !== "finished" && (
+            <div className="lg-foot">
+              <button type="button" onClick={() => void deleteVoiceAndAudio()} disabled={deletingAudio}>
+                {deletingAudio ? "Deleting…" : deleteNotice || "Delete voice & audio"}
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

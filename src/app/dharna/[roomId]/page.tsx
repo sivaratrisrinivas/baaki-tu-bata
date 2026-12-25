@@ -69,13 +69,10 @@ async function DharnaContent({ params }: Props) {
   const view = await loadView(roomId).catch(() => null);
   if (!view) {
     return (
-      <div className="lp-desk">
-        <main
-          className="lp-page"
-          style={{ justifyContent: "center", gap: 18 }}
-        >
-          <h1 className="lp-heading">Room not found.</h1>
-          <Link href="/" className="lp-btn-vermilion">
+      <div className="lg-canvas aegean">
+        <main className="lg-col lg-center">
+          <h1 className="lg-title">Room not found.</h1>
+          <Link href="/" className="lg-cta">
             Back to the cover
           </Link>
         </main>
@@ -109,13 +106,7 @@ export default function DharnaPage(props: Props) {
   return (
     <Suspense
       fallback={
-        <div className="lp-desk">
-          <main className="lp-page">
-            <p className="lp-italic-note" style={{ marginTop: 24 }}>
-              Opening dharna…
-            </p>
-          </main>
-        </div>
+        <div className="lg-canvas aegean" />
       }
     >
       <DharnaContent params={props.params} />
