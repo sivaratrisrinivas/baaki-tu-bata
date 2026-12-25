@@ -5,6 +5,9 @@ import {
   MAX_CHUNKS,
   MAX_CHUNK_BYTES,
   MAX_PLAYBACK_BYTES,
+  cloneTextToWav,
+  createSavedVoice,
+  deleteSavedVoice,
   extensionFor,
   mapSarvamError,
   safeAudioType,
@@ -15,6 +18,8 @@ import {
   getRoom,
   insertTelling,
   listTellings,
+  loadRoomMeta,
+  saveRoomMeta,
   updateRoom,
   uploadAudio,
   verifyRoomToken,
@@ -63,6 +68,7 @@ export async function POST(
 
   const previousRaw = form.get("previousTranscript");
   const previousTranscript = typeof previousRaw === "string" ? previousRaw : "";
+  const voiceConsent = form.get("voiceConsent") === "true";
 
   const files = [...form.getAll("chunks"), ...form.getAll("audio")].filter(
     (item): item is File => item instanceof File && item.size > 0,
@@ -101,21 +107,27 @@ export async function POST(
         nudge: "Didn't catch any voice — try speaking a bit closer.",
       });
     }
-    const attemptNumber = existing.length + 1;
 
-    // Upload playback audio to private Supabase Storage unless this is the final part unlocking (finished deletes all audio).
+    const attemptNumber = existing.length + 1;
     const isFinalUnlock = outcome.unlocked && room.current_part === 6;
+    const roomMeta = await loadRoomMeta(room.id);
+    if (me === "B" && voiceConsent) {
+      roomMeta.voiceConsentB = true;
+    }
+
+    // Upload original recording (even on Part 6 until book finishes or user deletes? Brief: delete when book is finished).
     let audioPath: string | null = null;
     let audioMime: string | null = null;
+    const playbackBuf = playbackFile ? await playbackFile.arrayBuffer() : null;
 
-    if (!isFinalUnlock && playbackFile) {
+    if (!isFinalUnlock && playbackFile && playbackBuf) {
       const ext = extensionFor(playbackFile.type, playbackFile.name);
       audioMime = safeAudioType(playbackFile.type, playbackFile.name || `telling.${ext}`);
       audioPath = `${room.id}/part-${room.current_part}-${randomUUID()}.${ext}`;
-      await uploadAudio(audioPath, await playbackFile.arrayBuffer(), audioMime);
+      await uploadAudio(audioPath, playbackBuf, audioMime);
     }
 
-    await insertTelling({
+    const tellingRow = await insertTelling({
       room_id: room.id,
       part_number: room.current_part,
       reader: me,
@@ -128,30 +140,101 @@ export async function POST(
       unlocked: outcome.unlocked,
     });
 
-    let finished = false;
-    let nextPart: number | null = null;
+    // Option B Voice Bridge: only bridge when non-English AND consented (Reader B Telugu -> English in their voice)
+    const detectedLang = outcome.languageCode || "en-IN";
+    const isEnglish = detectedLang.toLowerCase().startsWith("en");
+    let wasBridged = false;
+    let bridgeFallback = false;
+    let fallbackReason: string | undefined;
+    let bridgedAudioPath: string | null = null;
 
-    if (outcome.unlocked) {
-      if (room.current_part < 6) {
-        nextPart = room.current_part + 1;
-        await updateRoom(room.id, {
-          current_part: nextPart,
-          phase: "listening",
-        });
+    if (!isEnglish && outcome.unlocked && !isFinalUnlock && playbackBuf) {
+      if (roomMeta.voiceConsentB || voiceConsent) {
+        try {
+          const refWav = new Uint8Array(playbackBuf);
+          let voiceId = roomMeta.voiceIdB;
+          if (!voiceId) {
+            try {
+              voiceId = await createSavedVoice({
+                refWav,
+                name: `btb-${room.id}-${room.reader_b_name}`,
+                language: detectedLang || "te-IN",
+                apiKey,
+              });
+              roomMeta.voiceIdB = voiceId;
+            } catch {
+              // Fall back to direct ref_audio cloning if /voices/create rejects short clip
+              voiceId = null;
+            }
+          }
+
+          const bridgedWav = await cloneTextToWav({
+            text: outcome.transcript,
+            languageCode: "en-IN",
+            apiKey,
+            voiceId,
+            refWav: voiceId ? null : refWav,
+          });
+
+          bridgedAudioPath = `${room.id}/part-${room.current_part}-bridged-${randomUUID()}.wav`;
+          await uploadAudio(bridgedAudioPath, bridgedWav.slice().buffer, "audio/wav");
+          wasBridged = true;
+        } catch {
+          bridgeFallback = true;
+          fallbackReason = "Voice bridge could not run right now. Playing the original recording with English captions.";
+        }
       } else {
-        finished = true;
-        await updateRoom(room.id, { phase: "finished" });
-        await deleteRoomAudio(room.id);
+        bridgeFallback = true;
+        fallbackReason = "Voice clone was not enabled. Playing the original recording with English captions.";
       }
-    } else {
-      await updateRoom(room.id, {});
     }
 
+    roomMeta.tellings[tellingRow.id] = {
+      bridgedAudioPath,
+      englishCaption: outcome.transcript,
+      sourceLanguage: detectedLang,
+      wasBridged,
+      bridgeFallback,
+      fallbackReason,
+    };
+
+    if (isFinalUnlock) {
+      const cleanup = await deleteRoomAudio(room.id);
+      if (cleanup.voiceId) await deleteSavedVoice(cleanup.voiceId, apiKey);
+      await updateRoom(room.id, { phase: "finished" });
+      return NextResponse.json({
+        ...outcome,
+        finished: true,
+        nextPart: null,
+        attemptNumber,
+        wasBridged,
+        bridgeFallback,
+      });
+    }
+
+    await saveRoomMeta(room.id, roomMeta);
+
+    if (outcome.unlocked) {
+      const nextPart = room.current_part + 1;
+      await updateRoom(room.id, { current_part: nextPart, phase: "listening" });
+      return NextResponse.json({
+        ...outcome,
+        finished: false,
+        nextPart,
+        attemptNumber,
+        wasBridged,
+        bridgeFallback,
+      });
+    }
+
+    await updateRoom(room.id, {});
     return NextResponse.json({
       ...outcome,
+      finished: false,
+      nextPart: null,
       attemptNumber,
-      finished,
-      nextPart,
+      wasBridged,
+      bridgeFallback,
     });
   } catch (err) {
     console.error("POST /api/rooms/[id]/tell failed:", err);

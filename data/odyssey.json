@@ -1,0 +1,424 @@
+{
+  "id": "the-odyssey",
+  "title": "The Odyssey",
+  "author": "Homer (adapted from Samuel Butler's public-domain translation)",
+  "totalParts": 6,
+  "parts": [
+    {
+      "number": 1,
+      "reader": "A",
+      "sourceBook": "Book 9",
+      "title": "The Cyclops's Cave",
+      "text": {
+        "en": "We sailed on till we reached the land of the Cyclopes and entered a great cave filled with sheep and cheeses. When the giant Cyclops returned, he drove his flocks inside and rolled a huge boulder against the doorway. Not twenty-two four-wheeled wagons could have shifted that stone. We were trapped.\n\nHe asked who we were, and without mercy he seized two of my men and devoured them for his supper. All night we lay in terror, knowing that if we slew him while he slept we could never move the boulder from the cave's mouth.\n\nThe next evening I offered him bowls of our dark, sweet wine until it went to his head. He asked my name and promised a gift in return. I answered as smoothly as I could: \"My name is Nobody; this is what my father and mother and my friends have always called me.\" The cruel giant laughed and swore he would eat Nobody last, then fell sprawling into a heavy drunken sleep.\n\nMy men and I heated the sharpened stake of green olive wood we had hidden in the embers and drove it into his single eye. He roared so loudly that the neighboring Cyclopes ran to the cave mouth and shouted to ask who was hurting him. He cried back, \"Nobody is hurting me!\" Thinking he was simply sick, they turned around and left him alone.\n\nAt dawn the blind Cyclops rolled away the stone to let his flocks out to pasture, feeling the backs of the sheep as they passed. I had lashed my men beneath the bellies of the thick-fleeced rams, and I clung under the largest ram myself. So we slipped past his hands, ran to our ship, and pushed out to sea."
+      },
+      "beats": [
+        {
+          "id": "p1_trapped",
+          "claim": "The Cyclops traps Odysseus and his crew inside his cave with a giant boulder and eats some of the men.",
+          "nudge": "What did the Cyclops do once they were inside the cave?",
+          "proofLine": {
+            "en": "When the giant Cyclops returned, he drove his flocks inside and rolled a huge boulder against the doorway. Without mercy he seized two of my men and devoured them for his supper."
+          },
+          "filmConfirmed": false
+        },
+        {
+          "id": "p1_nobody",
+          "claim": "Odysseus tricks the Cyclops by saying his name is Nobody.",
+          "nudge": "What name did Odysseus give the Cyclops when he offered him wine?",
+          "proofLine": {
+            "en": "My name is Nobody; this is what my father and mother and my friends have always called me."
+          },
+          "film": "In the film, the Nobody trick is left out.",
+          "filmConfirmed": false
+        },
+        {
+          "id": "p1_blind",
+          "claim": "They blind the sleeping Cyclops in his one eye with a heated olive-wood stake.",
+          "nudge": "How did they stop the giant once he fell asleep?",
+          "proofLine": {
+            "en": "My men and I heated the sharpened stake of green olive wood we had hidden in the embers and drove it into his single eye."
+          },
+          "filmConfirmed": false
+        },
+        {
+          "id": "p1_no_help",
+          "claim": "The Cyclops shouts that Nobody is hurting him, so the other Cyclopes think nothing is wrong and leave.",
+          "nudge": "Why didn't the other giants come to help him when he screamed?",
+          "proofLine": {
+            "en": "He cried back, Nobody is hurting me! Thinking he was simply sick, they turned around and left him alone."
+          },
+          "filmConfirmed": false
+        },
+        {
+          "id": "p1_sheep",
+          "claim": "They escape past the blind Cyclops by hiding underneath his sheep.",
+          "nudge": "How did they get past the giant at the doorway in the morning?",
+          "proofLine": {
+            "en": "I had lashed my men beneath the bellies of the thick-fleeced rams, and I clung under the largest ram myself."
+          },
+          "filmConfirmed": false
+        }
+      ],
+      "cast": [
+        "Cyclops"
+      ],
+      "unrevealed": [
+        "Circe warns Odysseus about the Sirens and Scylla",
+        "Odysseus returns home disguised as a beggar",
+        "Argos the dog recognizes Odysseus and dies",
+        "Odysseus strings the bow and kills the suitors",
+        "Penelope tests Odysseus with the olive-tree bed",
+        "Odysseus stays king at the end"
+      ]
+    },
+    {
+      "number": 2,
+      "reader": "B",
+      "sourceBook": "Book 12",
+      "title": "The Sirens and Scylla",
+      "text": {
+        "en": "Before we sailed from her island, Circe took me aside and warned me of the dangers ahead. First we would pass the Sirens, whose sweet song enchants every sailor who hears it so that he never sees his home again. \"Stop your men's ears with wax so none of them can hear,\" she said. \"If you wish to listen yourself, have them bind you upright to the mast, and if you beg to be set free, they must tie you even tighter.\"\n\nNext, she warned of the narrow strait where the six-headed monster Scylla waits in a high cliff cave. No ship passes her unharmed; she snatches one sailor for each of her six heads. Better to lose six men, Circe said, than lose the whole ship to the whirlpool on the other side.\n\nI shared the warning of the Sirens with my crew, kneaded a great cake of beeswax in the sun, and pressed it firmly into every sailor's ears. Then they bound me hand and foot to the mast and rowed hard.\n\nAs we glided past the meadow, the Sirens sang to me by name, promising to tell all that happens on the wide earth. My heart longed to listen; I frowned and nodded to my crew to untie me, begging with every glance. True to their orders, two men sprang up, looped fresh ropes around me, and tied me tighter until the song faded behind us.\n\nMinutes later we entered the narrow strait. While every eye watched the churning whirlpool on our left, Scylla struck from the rock above and snatched six of my best men straight from the deck. They called out my name as she lifted them away, the most pitiful sight I ever saw in all my wanderings.",
+        "te": "మేము ఆవిడ island నుండి బయలుదేరే ముందు, Circe నన్ను పక్కన తీసుకెళ్లి, ముందున్న ప్రమాదాల గురించి హెచ్చరించారు. ముందుగా మేము Sirens దాటి వెళ్తాము. వాళ్ళ sweet song వినే ప్రతి sailor-నీ enchant చేస్తుంది. దాంతో ఆయన ఇంకెప్పుడూ తన ఇంటిని చూడలేరు. \"వాళ్ళందరి చెవుల్లోనూ wax పెట్టి, ఎవరూ వినకుండా చేయండి\" అని ఆవిడ అన్నారు. మీరు వినాలనుకుంటే, వాళ్ళు మిమ్మల్ని mast-కి నిటారుగా కట్టేయాలి. మీరు free కావాలని అడిగితే, ఇంకా గట్టిగా కట్టేయాలి\n\nతర్వాత, high cliff cave-లో six-headed monster Scylla wait చేస్తున్న narrow strait గురించి ఆవిడ చెప్పారు. ఆవిడ ship-లో ఎవరూ hurt అవ్వకుండా pass అవుతారు. ఆవిడ ఆరు heads-లో ఒక్కొక్కదానికి ఒక్క sailor-ని snatch చేసుకుంటారు. \"ఇంకోవైపు whirlpool-లో మొత్తం ship పోయేంత వరకూ ఆరు మందిని పోగొట్టుకుంటేనే మంచిది\" అని Circe చెప్పారు.\n\nనా crew-తో Sirens warning share చేశాను. Sun-లో beeswax-తో ఒక పెద్ద cake knead చేసి, ప్రతి sailor చెవిలో press చేశాను. తర్వాత వాళ్ళు నన్ను mast-కి hand and foot కట్టుకుని, గట్టిగా row చేశారు.\n\nమేము meadow దాటుతుండగా, Sirens నాకు పేరు చెప్పి, wide earth మీద జరిగే ప్రతిదీ చెప్పే promise చేశారు. వినాలని నా గుండె ఆరాటపడుతోంది; ప్రతి చూపులోనూ వేడుకుంటూ, విప్పుమని crew-కి చెప్పి, మొహం గంభీరంగా చేసుకున్నాను. వాళ్ళ orders ప్రకారం, ఇద్దరు మనుషులు లేచి, నా చుట్టూ కొత్త ropes వేసి, పాట మాయమయ్యేంత వరకూ నన్ను ఇంకా గట్టిగా కట్టేశారు.\n\nకొన్ని minutes తర్వాత, narrow strait-లోకి enter అయ్యాం. మా ఎడమవైపు ఉన్న churning whirlpool-ని అందరూ చూస్తుండగా, పైన ఉన్న rock నుండి Scylla వచ్చి, deck నుండి నా best six మందిని కొట్టేసింది. ఆవిడ వాటిని పైకి ఎత్తేటప్పుడు నా పేరు పిలిచి, నా wanderings-లో నేను చూసిన అత్యంత pitiful sight అది."
+      },
+      "beats": [
+        {
+          "id": "p2_circe",
+          "claim": "Circe warns Odysseus about the Sirens and the dangers ahead before they sail.",
+          "nudge": "Who warned Odysseus about what was waiting on the sea?",
+          "proofLine": {
+            "en": "Before we sailed from her island, Circe took me aside and warned me of the dangers ahead.",
+            "te": "మేము ఆవిడ island నుండి బయలుదేరే ముందు, Circe నన్ను పక్కన తీసుకెళ్లి, ముందున్న ప్రమాదాల గురించి హెచ్చరించారు."
+          },
+          "filmConfirmed": false
+        },
+        {
+          "id": "p2_wax",
+          "claim": "The crew plug their ears with wax so they cannot hear the Sirens' song.",
+          "nudge": "How did the sailors keep themselves from hearing the Sirens?",
+          "proofLine": {
+            "en": "I kneaded a great cake of beeswax in the sun, and pressed it firmly into every sailor's ears.",
+            "te": "నేను ఎండలో beeswax cake-ని బాగా knead చేసి, ప్రతి sailor చెవుల్లో గట్టిగా నొక్కేశాను."
+          },
+          "filmConfirmed": false
+        },
+        {
+          "id": "p2_mast",
+          "claim": "Odysseus has the crew tie him to the mast so he can hear the Sirens without steering toward them.",
+          "nudge": "Where was Odysseus while the ship sailed past the Sirens?",
+          "proofLine": {
+            "en": "Then they bound me hand and foot to the mast and rowed hard.",
+            "te": "తర్వాత వాళ్ళు నన్ను mast-కి hand and foot కట్టుకుని, గట్టిగా row చేశారు."
+          },
+          "filmConfirmed": false
+        },
+        {
+          "id": "p2_tighter",
+          "claim": "Odysseus begs his crew to untie him, and they follow orders and tie him even tighter.",
+          "nudge": "What did the crew do when Odysseus begged to be let loose?",
+          "proofLine": {
+            "en": "True to their orders, two men sprang up, looped fresh ropes around me, and tied me tighter until the song faded behind us.",
+            "te": "వాళ్ళ orders ప్రకారం, ఇద్దరు మనుషులు లేచి, నా చుట్టూ కొత్త ropes వేసి, పాట మాయమయ్యేంత వరకూ నన్ను ఇంకా గట్టిగా కట్టేశారు."
+          },
+          "filmConfirmed": false
+        },
+        {
+          "id": "p2_scylla",
+          "claim": "The monster Scylla strikes from the cliff and snatches six of his men.",
+          "nudge": "What happened right after they cleared the Sirens and entered the narrow strait?",
+          "proofLine": {
+            "en": "Scylla struck from the rock above and snatched six of my best men straight from the deck.",
+            "te": "పైన ఉన్న rock నుండి Scylla వచ్చి, deck నుండి నా best six మందిని వెంటనే పట్టుకుంది."
+          },
+          "filmConfirmed": false
+        }
+      ],
+      "cast": [
+        "Cyclops",
+        "Circe"
+      ],
+      "unrevealed": [
+        "Odysseus returns home disguised as a beggar",
+        "Argos the dog recognizes Odysseus and dies",
+        "Odysseus strings the bow and kills the suitors",
+        "Penelope tests Odysseus with the olive-tree bed",
+        "Odysseus stays king at the end"
+      ]
+    },
+    {
+      "number": 3,
+      "reader": "A",
+      "sourceBook": "Books 13 & 17",
+      "title": "The Beggar and the Dog",
+      "text": {
+        "en": "At last, after twenty years away, Odysseus reached the shores of Ithaca. Athena met him on the beach and warned him not to walk straight into his own palace. For years, a crowd of greedy suitors had moved into his house, feasting on his cattle, drinking his wine, and pressuring his wife Penelope to marry one of them.\n\nTo keep him safe while he sized up his enemies, Athena touched Odysseus with her wand. In an instant his skin wrinkled, his hair thinned, and his fine cloak turned into filthy, smoke-stained rags. No one in Ithaca would guess that this stooped old beggar was their missing king.\n\nGuided by his loyal swineherd Eumaeus, Odysseus walked down the dusty road to his own gates. Music and loud laughter drifted from the hall where the suitors were already dining as if they owned the place.\n\nOutside the courtyard, lying neglected on a heap of refuse, was an old hound named Argos. Odysseus himself had raised him as a pup before sailing for Troy, and in his youth no deer or hare could outrun him. Now, with his master gone for twenty years, nobody bothered to care for him.\n\nAs Odysseus drew near, Argos knew him at once through the disguise. Too weak to rise and come closer, the old dog dropped his ears and wagged his tail. Odysseus turned his face aside and quietly wiped away a tear so Eumaeus would not see, asking gently whose hound lay there. As soon as Odysseus stepped through the doorway of his house, having seen his master one last time after twenty years, Argos closed his eyes and died."
+      },
+      "beats": [
+        {
+          "id": "p3_home",
+          "claim": "Odysseus finally reaches his home island of Ithaca after twenty years.",
+          "nudge": "Where did Odysseus finally arrive at the start of this part?",
+          "proofLine": {
+            "en": "At last, after twenty years away, Odysseus reached the shores of Ithaca."
+          },
+          "filmConfirmed": false
+        },
+        {
+          "id": "p3_beggar",
+          "claim": "Athena disguises Odysseus as an old beggar in rags so nobody recognizes him.",
+          "nudge": "Why didn't anyone in Ithaca recognize Odysseus when he walked up to his gates?",
+          "proofLine": {
+            "en": "No one in Ithaca would guess that this stooped old beggar was their missing king."
+          },
+          "filmConfirmed": false
+        },
+        {
+          "id": "p3_suitors",
+          "claim": "Greedy suitors have taken over his house, eating his food and pressuring Penelope to marry.",
+          "nudge": "Who had taken over his palace while he was gone?",
+          "proofLine": {
+            "en": "For years, a crowd of greedy suitors had moved into his house, feasting on his cattle, drinking his wine, and pressuring his wife Penelope to marry one of them."
+          },
+          "filmConfirmed": false
+        },
+        {
+          "id": "p3_argos_knows",
+          "claim": "His old dog Argos recognizes Odysseus through the disguise and wags his tail.",
+          "nudge": "Who was the one creature outside the gate that knew him right away?",
+          "proofLine": {
+            "en": "As Odysseus drew near, Argos knew him at once through the disguise. Too weak to rise and come closer, the old dog dropped his ears and wagged his tail."
+          },
+          "filmConfirmed": false
+        },
+        {
+          "id": "p3_argos_dies",
+          "claim": "Right after seeing Odysseus one last time, Argos dies.",
+          "nudge": "What happened to Argos once Odysseus walked inside?",
+          "proofLine": {
+            "en": "As soon as Odysseus stepped through the doorway of his house, having seen his master one last time after twenty years, Argos closed his eyes and died."
+          },
+          "filmConfirmed": false
+        }
+      ],
+      "cast": [
+        "Cyclops",
+        "Circe",
+        "Argos"
+      ],
+      "unrevealed": [
+        "Odysseus strings the bow and kills the suitors",
+        "Penelope tests Odysseus with the olive-tree bed",
+        "Odysseus stays king at the end"
+      ]
+    },
+    {
+      "number": 4,
+      "reader": "B",
+      "sourceBook": "Books 21 & 22",
+      "title": "The Bow and the Axes",
+      "text": {
+        "en": "Penelope stepped into the hall carrying Odysseus's great hunting bow and a quiver of arrows. Facing the noisy suitors, she made her promise: \"Whoever can string this bow easily and send an arrow cleanly through all twelve iron axes lined up in a row, him will I marry and follow out of this house.\"\n\nOne by one the suitors stepped forward. They warmed the bow by the fire and rubbed it with tallow to make it bend, straining with all their strength, yet not a single man could draw the string onto the notch. Humiliated, their leaders argued over putting the contest off until the next day.\n\nFrom his stool by the door, the old beggar spoke up and asked for a turn, just to see if any strength was left in his arms. The suitors laughed and tried to stop him, afraid of the shame if a ragged stranger succeeded where they had failed. Penelope and Telemachus insisted he be handed the bow.\n\nOdysseus turned the great bow in his hands, checking it from end to end like a musician tuning a lyre. Without a flicker of effort he strung it, plucked the string so it sang like a swallow, set an arrow on the wood, and sent it whistling straight through all twelve axe heads without missing a single one.\n\nThen Odysseus threw off his rags and sprang onto the broad threshold with his quiver at his feet. \"This contest is over,\" he called out. \"Now I aim at another mark.\" With Telemachus and two loyal servants barring the doors, Odysseus turned the bow on the suitors and wiped them all out, clearing his house at last.",
+        "te": "Odysseus-యొక్క great hunting bow-నీ, quiver of arrows-నీ తీసుకుని Penelope hall-లోకి వచ్చారు. ఆ noisy suitors-ని చూస్తూ ఆవిడ promise చేశారు: \"ఈ bow-ని easy-గా string చేసి, ఒక row-లో ఉన్న twelve iron axes-లోంచి clean-గా ఒక arrow పంపగలిగిన వ్యక్తి-నే నేను పెళ్లి చేసుకుంటాను, ఈ house నుండి బయటికి తీసుకెళ్తాను.\"\n\nఒక్కొక్కరు ఒక్కోలా suitors ముందుకు వచ్చారు. వాళ్ళు fire దగ్గర bow-ని warm చేసి, bend చేయడానికి tallow-తో rub చేశారు. చాలా strain చేశారు. అయినా ఒక్క man కూడా notch-లోకి string లాగలేకపోయారు. Humiliated అయిన వాళ్ళ leaders, contest-ని next day వరకూ postpone చేయాలని argue చేసుకున్నారు.\n\nతలుపు దగ్గర ఉన్న తన stool మీద నుంచి, ఆ old beggar మాట్లాడాడు. తన చేతుల్లో ఏమైనా strength ఉందేమో చూసుకోవడానికి, turn అడిగాడు. ఒక ragged stranger వాళ్ళు fail అయిన చోట succeed అయితే shame వస్తుందేమో అని భయపడి, suitors నవ్వుతూ, ఆపడానికి try చేశారు. Penelope, Telemachus ఇద్దరూ ఆ bow-ని ఆయనకే ఇవ్వమని చెప్పారు.\n\nOdysseus తన చేతుల్లో ఉన్న great bow-ని తిప్పి, ఒక musician lyre-ని tune చేసినట్టు end to end check చేశాడు. ఒక్కసారి కూడా effort చూపించకుండా, దాన్ని string వేసి, swallow లాగా పాడించేలా pluck చేసి, wood మీద ఒక arrow పెట్టి, ఒక్క axe head కూడా miss కాకుండా whistling-లో పంపించాడు.\n\nతర్వాత Odysseus తన rags తీసేసి, quiver-ని కాళ్ళ దగ్గర పెట్టుకుని, broad threshold మీద నుంచి jump చేశారు. \"ఈ contest అయిపోయింది,\" అని ఆయన చెప్పారు. ఇప్పుడు నేను ఇంకో mark aim చేస్తున్నాను Telemachus-తోనూ, ఇద్దరు loyal servants-తోనూ doors మూసేసి, Odysseus ఆ bow-ని suitors మీదకి తిప్పి, చివరికి తన ఇంటిని clear చేశాడు."
+      },
+      "beats": [
+        {
+          "id": "p4_promise",
+          "claim": "Penelope promises to marry whoever can string Odysseus's bow and shoot an arrow through twelve axes.",
+          "nudge": "What contest did Penelope set up for the suitors?",
+          "proofLine": {
+            "en": "Whoever can string this bow easily and send an arrow cleanly through all twelve iron axes lined up in a row, him will I marry and follow out of this house.",
+            "te": "ఈ bow-ని easy-గా string చేసి, row-గా పెట్టిన twelve iron axes-లోకి clean-గా ఒక arrow పంపగలిగినవాడు, నేను ఆయన్ని పెళ్లి చేసుకుని, ఈ ఇంటి నుంచి వెళ్ళిపోతాను."
+          },
+          "filmConfirmed": false
+        },
+        {
+          "id": "p4_fail",
+          "claim": "Every one of the suitors tries and fails to string the bow.",
+          "nudge": "How did the suitors do when they tried to bend the bow?",
+          "proofLine": {
+            "en": "They warmed the bow by the fire and rubbed it with tallow to make it bend, straining with all their strength, yet not a single man could draw the string onto the notch.",
+            "te": "వాళ్ళు fire దగ్గర bow-ని warm చేసి, bend చేయడానికి tallow-తో rub చేశారు. ఎంత strain చేసినా ఒక్కరు కూడా notch-లోకి string లాగలేకపోయారు."
+          },
+          "filmConfirmed": false
+        },
+        {
+          "id": "p4_beggar_turn",
+          "claim": "The disguised beggar asks for a turn with the bow even though the suitors mock him.",
+          "nudge": "Who asked to try the bow after all the suitors failed?",
+          "proofLine": {
+            "en": "From his stool by the door, the old beggar spoke up and asked for a turn, just to see if any strength was left in his arms.",
+            "te": "తలుపు దగ్గర ఉన్న తన stool మీద నుంచి, ఆ old beggar మాట్లాడాడు. తన చేతుల్లో ఏమైనా strength ఉందేమో చూసుకోవడానికి, turn అడిగాడు."
+          },
+          "filmConfirmed": false
+        },
+        {
+          "id": "p4_shot",
+          "claim": "Odysseus strings the bow effortlessly and shoots the arrow straight through all twelve axes.",
+          "nudge": "What happened once the bow was placed in his hands?",
+          "proofLine": {
+            "en": "Without a flicker of effort he strung it, set an arrow on the wood, and sent it whistling straight through all twelve axe heads without missing a single one.",
+            "te": "ఒక్కసారి కూడా effort చూపించకుండా, ఆయన దాన్ని string చేసి, wood మీద ఒక arrow పెట్టి, ఒక్క axe head కూడా miss కాకుండా whistling-లో పన్నెండు axe heads గుండా పంపించారు."
+          },
+          "filmConfirmed": false
+        },
+        {
+          "id": "p4_suitors_cleared",
+          "claim": "Odysseus throws off his disguise and kills the suitors, clearing his house.",
+          "nudge": "What did Odysseus do right after making the shot?",
+          "proofLine": {
+            "en": "Odysseus turned the bow on the suitors and wiped them all out, clearing his house at last.",
+            "te": "Odysseus ఆ suitors మీద bow తిప్పి, వాళ్ళందరినీ చంపి, చివరికి తన ఇంటిని clear చేశాడు."
+          },
+          "filmConfirmed": false
+        }
+      ],
+      "cast": [
+        "Cyclops",
+        "Circe",
+        "Argos",
+        "Penelope"
+      ],
+      "unrevealed": [
+        "Penelope tests Odysseus with the olive-tree bed",
+        "Odysseus stays king at the end"
+      ]
+    },
+    {
+      "number": 5,
+      "reader": "A",
+      "sourceBook": "Book 23",
+      "title": "The Secret of the Bed",
+      "text": {
+        "en": "When the hall was quiet, the old nurse ran upstairs to tell Penelope that Odysseus was home. Even after seeing him washed and dressed like a king, Penelope sat across the firelight in silence. Twenty years of heartbreak had taught her to guard against tricks and impostors, and she was not sure it was truly him.\n\n\"If it is really Odysseus,\" she told her son Telemachus, \"we have secret signs between us that nobody else in the world knows.\" Turning calmly to her servant, she gave an order to test him: \"Go, bring out the sturdy bedstead that he made himself, and lay fleeces and blankets on it outside the bedroom door.\"\n\nAt those words, Odysseus flared up in anger. \"Woman, you have spoken a word that cuts me to the heart!\" he cried. \"Who has moved my bed? No living mortal could shift it easily unless a god stepped in, for there is a great secret in the way I built it.\"\n\n\"A thick, living olive tree grew inside our courtyard,\" he said. \"I built our bedroom walls right around that tree, roofed it over, trimmed the trunk smooth, and carved our bed directly out of its living root so it stayed anchored to the earth. Only you, I, and one maid ever knew that. Tell me—has someone cut down the olive tree at its roots?\"\n\nHearing the secret nobody else could know, Penelope's knees gave way. She ran across the room weeping, threw her arms around his neck, and begged him not to be angry that she had tested him. At last, she believed it was truly Odysseus."
+      },
+      "beats": [
+        {
+          "id": "p5_unsure",
+          "claim": "Penelope is still unsure whether this man is really Odysseus after twenty years.",
+          "nudge": "Did Penelope trust right away that it was really him?",
+          "proofLine": {
+            "en": "Twenty years of heartbreak had taught her to guard against tricks and impostors, and she was not sure it was truly him."
+          },
+          "filmConfirmed": false
+        },
+        {
+          "id": "p5_move_bed",
+          "claim": "To test him, Penelope orders a servant to move his bed outside the bedroom.",
+          "nudge": "What order did Penelope give to test him?",
+          "proofLine": {
+            "en": "Go, bring out the sturdy bedstead that he made himself, and lay fleeces and blankets on it outside the bedroom door."
+          },
+          "filmConfirmed": false
+        },
+        {
+          "id": "p5_angry",
+          "claim": "Odysseus gets angry because the bed cannot be moved.",
+          "nudge": "How did Odysseus react when she told the servant to move the bed?",
+          "proofLine": {
+            "en": "At those words, Odysseus flared up in anger. Who has moved my bed? No living mortal could shift it easily."
+          },
+          "filmConfirmed": false
+        },
+        {
+          "id": "p5_olive_tree",
+          "claim": "Odysseus reveals he built the bed around a living olive tree rooted in the ground.",
+          "nudge": "Why was it impossible to move the bed?",
+          "proofLine": {
+            "en": "I built our bedroom walls right around that tree, trimmed the trunk smooth, and carved our bed directly out of its living root so it stayed anchored to the earth."
+          },
+          "film": "In the film, the olive-tree bed test is replaced by a pin he carried to war.",
+          "filmConfirmed": false
+        },
+        {
+          "id": "p5_believes",
+          "claim": "Because only they knew that secret, Penelope breaks down weeping and believes it is really him.",
+          "nudge": "What did Penelope do once he explained the tree?",
+          "proofLine": {
+            "en": "Hearing the secret nobody else could know, Penelope ran across the room weeping, threw her arms around his neck, and at last believed it was truly Odysseus."
+          },
+          "filmConfirmed": false
+        }
+      ],
+      "cast": [
+        "Cyclops",
+        "Circe",
+        "Argos",
+        "Penelope"
+      ],
+      "unrevealed": [
+        "Odysseus stays king at the end",
+        "The gods stop the fight and make peace in Ithaca"
+      ]
+    },
+    {
+      "number": 6,
+      "reader": "B",
+      "sourceBook": "Book 24",
+      "title": "The Covenant of Peace",
+      "text": {
+        "en": "The next morning, Odysseus walked out to the quiet country farm to find his aging father, Laertes. The old man was tending his orchard alone in patched clothes, worn down with grief. Odysseus showed him the old hunting scar on his leg and named the very fruit trees Laertes had gifted him as a boy. Overcome with joy, father and son threw their arms around each other and sat down to eat together.\n\nMeanwhile, word of the suitors' deaths raced through Ithaca. Their grieving families gathered in the assembly, furious and demanding revenge. Led by Eupeithes, father of the boldest suitor, an armed crowd marched out toward the farm to strike back.\n\nOdysseus, Telemachus, and old Laertes put on their armor and stepped out to meet them. A fierce fight broke out in front of the orchard, and blood would have spilled across the whole island.\n\nUp on Olympus, Athena asked Zeus whether Ithaca should be torn apart by endless war or healed in peace. Zeus answered plainly: \"Now that Odysseus is revenged, let them swear to a solemn covenant, in virtue of which he shall continue to rule, while we cause the others to forgive and forget the massacre of their sons and brothers. Let them then all become friends as heretofore, and let peace and plenty reign.\"\n\nAthena swooped down from the sky and cried out in a voice that stopped both sides cold. The angry families dropped their weapons in awe, and Zeus sent a warning thunderbolt to hold Odysseus back. Under Athena's watch, both sides swore the solemn peace, and Odysseus stayed home on Ithaca as king.",
+        "te": "మరుసటి రోజు ఉదయం, Odysseus తన వృద్ధాప్యంలో ఉన్న తండ్రి Laertes-ని చూడటానికి నిశ్శబ్దమైన country farm-కి వెళ్ళాడు. ఆ old man, patched clothes వేసుకుని, ఒంటరిగా తన orchard-ని చూసుకుంటున్నాడు. చాలా బాధగా ఉంది. Odysseus తన కాలి మీద ఉన్న పాత hunting scar చూపించి, చిన్నప్పుడు Laertes ఇచ్చిన fruit trees-కి పేరు పెట్టారు. ఆనందంతో తండ్రి, కొడుకు ఇద్దరూ ఒకరినొకరు ఆలింగనం చేసుకుని, కలిసి తినడానికి కూర్చున్నారు.\n\nఇంతలో, suitors చనిపోయిన విషయం Ithaca అంతా తెలిసిపోయింది. వాళ్ళ grieving families assembly-లో gather అయ్యారు. కోపంగా, revenge demand చేస్తున్నారు. Boldest suitor యొక్క father Eupeithes నేతృత్వంలో, ఒక armed crowd, తిరిగి దాడి చేయడానికి farm వైపు బయలుదేరింది.\n\nOdysseus, Telemachus, old Laertes వాళ్ళ armor వేసుకుని, వాళ్ళని కలవడానికి బయటకు వచ్చారు. ఆ orchard ముందు భయంకరమైన యుద్ధం జరిగింది. మొత్తం island-లో రక్తం చింది ఉండేది.\n\nOlympus పైన, Ithaca-ని endless war-తో tear apart చేయాలా లేక peace-లో heal చేయాలా అని Athena, Zeus-ని అడిగింది. Zeus plain-గా ఇలా అన్నారు: \"ఇప్పుడు Odysseus-కి ప్రతీకారం తీర్చుకున్నాం. ఇప్పుడు వాళ్ళు ఒక solemn covenant-కి swear చేయాలి. దాని ప్రకారం ఆయన rule చేస్తూనే ఉంటారు. మేము మిగతావాళ్ళందరినీ వాళ్ళ sons-నీ, brothers-నీ చంపిన విషయాన్ని మర్చిపోయేలా చేస్తాం. వాళ్ళందరూ ఇప్పటిలాగే friends అయిపోనివ్వండి. Peace and plenty reign అవ్వనివ్వండి\n\nAthena ఆకాశం నుండి దిగి వచ్చి, రెండు వైపులా ఇద్దరినీ నిశ్శబ్దం చేసేలా అరిచారు. ఆ కోపంతో ఉన్న families వాళ్ళ weapons పక్కన పెట్టేశారు. Odysseus-ని ఆపడానికి Zeus ఒక warning thunderbolt పంపించాడు. Athena పర్యవేక్షణలో, ఇరువైపులా solemn peaceకి ప్రమాణం చేశారు. Odysseus Ithaca-లో king-గా ఇంట్లోనే ఉన్నారు."
+      },
+      "beats": [
+        {
+          "id": "p6_father",
+          "claim": "Odysseus reunites with his aging father Laertes at his country farm.",
+          "nudge": "Who did Odysseus go to see out at the farm the next morning?",
+          "proofLine": {
+            "en": "The next morning, Odysseus walked out to the quiet country farm to find his aging father, Laertes. Overcome with joy, father and son threw their arms around each other.",
+            "te": "మరుసటి రోజు ఉదయం, Odysseus తన వృద్ధాప్యంలో ఉన్న తండ్రి Laertes-ని చూడటానికి నిశ్శబ్దమైన country farm-కి వెళ్ళాడు. ఆనందంతో తండ్రి, కొడుకు ఇద్దరూ ఒకరినొకరు ఆలింగనం చేసుకున్నారు."
+          },
+          "filmConfirmed": false
+        },
+        {
+          "id": "p6_revenge",
+          "claim": "The suitors' grieving families gather in anger and march out seeking revenge.",
+          "nudge": "How did the families of the suitors react when they heard what happened?",
+          "proofLine": {
+            "en": "Their grieving families gathered in the assembly, furious and demanding revenge, and an armed crowd marched out toward the farm to strike back.",
+            "te": "వాళ్ళ grieving families assembly-లో gather అయ్యారు. కోపంతో, revenge తీసుకోవాలని demand చేస్తూ, armed crowd farm దగ్గరికి వచ్చి, తిరిగి దాడి చేశారు."
+          },
+          "filmConfirmed": false
+        },
+        {
+          "id": "p6_fight",
+          "claim": "Odysseus, Telemachus, and Laertes arm themselves and a fight begins.",
+          "nudge": "What happened when the armed crowd reached the farm?",
+          "proofLine": {
+            "en": "Odysseus, Telemachus, and old Laertes put on their armor and stepped out to meet them. A fierce fight broke out in front of the orchard.",
+            "te": "Odysseus, Telemachus, old Laertes వాళ్ళ armor వేసుకుని, వాళ్ళని కలవడానికి బయటకు వచ్చారు. ఆ orchard ముందు భయంకరమైన యుద్ధం జరిగింది."
+          },
+          "filmConfirmed": false
+        },
+        {
+          "id": "p6_gods_peace",
+          "claim": "Zeus and Athena step in, stop the fighting, and make both sides swear peace.",
+          "nudge": "How did the fighting end?",
+          "proofLine": {
+            "en": "Athena swooped down from the sky and cried out in a voice that stopped both sides cold. Under Athena's watch, both sides swore the solemn peace.",
+            "te": "Athena ఆకాశం నుండి దిగి వచ్చి, రెండు వైపులా మాటలు రాకుండా చేసే voice-లో అరిచారు. Athena పర్యవేక్షణలో, ఇరువైపులా solemn peaceకి ప్రమాణం చేశారు."
+          },
+          "filmConfirmed": false
+        },
+        {
+          "id": "p6_stays_king",
+          "claim": "Odysseus stays on Ithaca and continues to rule as king.",
+          "nudge": "What happens to Odysseus and the throne at the very end?",
+          "proofLine": {
+            "en": "Now that Odysseus is revenged, let them swear to a solemn covenant, in virtue of which he shall continue to rule.",
+            "te": "ఇప్పుడు Odysseus-కి ప్రతీకారం తీర్చుకున్నాం కాబట్టి, ఆయన rule చేసేంతవరకూ ఒక solemn covenant-కి swear చేసుకోనివ్వండి."
+          },
+          "film": "In the film, Odysseus gives the throne to Telemachus and leaves Ithaca with Penelope.",
+          "filmConfirmed": false
+        }
+      ],
+      "cast": [
+        "Cyclops",
+        "Circe",
+        "Argos",
+        "Penelope"
+      ],
+      "unrevealed": []
+    }
+  ]
+}

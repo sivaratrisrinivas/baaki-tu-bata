@@ -1,3 +1,5 @@
+import { encodeFloat32ToMonoWav } from "./wav-utils";
+
 export type AudioChunk = { blob: Blob; mimeType: string };
 export type RecordingResult = { chunks: AudioChunk[]; playback: AudioChunk | null };
 
@@ -19,10 +21,38 @@ export function pickMimeType(): string | undefined {
 
 export function extensionForMime(mime: string) {
   const m = mime.toLowerCase();
+  if (m.includes("wav")) return "wav";
   if (m.includes("mp4") || m.includes("aac") || m.includes("m4a")) return "m4a";
   if (m.includes("ogg") || m.includes("opus")) return "ogg";
-  if (m.includes("wav")) return "wav";
   return "webm";
+}
+
+/**
+ * Decodes any browser-recorded audio Blob (WebM, MP4/AAC on iOS Safari, OGG)
+ * and re-encodes it into clean mono 16-bit 24kHz PCM WAV in the browser.
+ * Guarantees Sarvam /voices/clone and /voices/create accept it with zero ffmpeg on Vercel.
+ */
+export async function blobToMonoWav(blob: Blob, targetRate = 24000): Promise<Blob> {
+  if (blob.type.toLowerCase().includes("wav")) return blob;
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return blob;
+    const ctx = new AudioCtx();
+    try {
+      const arrayBuf = await blob.arrayBuffer();
+      const decoded = await ctx.decodeAudioData(arrayBuf.slice(0));
+      const channels: Float32Array[] = [];
+      for (let c = 0; c < decoded.numberOfChannels; c++) {
+        channels.push(decoded.getChannelData(c));
+      }
+      const wavBytes = encodeFloat32ToMonoWav(channels, decoded.sampleRate, targetRate);
+      return new Blob([wavBytes.slice()], { type: "audio/wav" });
+    } finally {
+      await ctx.close().catch(() => {});
+    }
+  } catch {
+    return blob;
+  }
 }
 
 type Active = {
@@ -40,11 +70,12 @@ export class ChunkedRecorder {
   private finished: AudioChunk[] = [];
   private timers: number[] = [];
   private startedAt = 0;
-  private nextIndex = 0;
+  private maxMs = MAX_MS;
   private stopping = false;
   onAutoStop: (() => void) | null = null;
 
-  async start() {
+  async start(maxMs = MAX_MS) {
+    this.maxMs = maxMs;
     this.stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true, noiseSuppression: true },
     });
@@ -54,14 +85,15 @@ export class ChunkedRecorder {
     this.finished = [];
     this.active = [];
     this.fullSlot = null;
-    this.nextIndex = 0;
     this.fullSlot = this.createRecorderSlot(-1);
     this.launch(0);
-    this.scheduleRotations();
+    if (this.maxMs > CHUNK_MS) {
+      this.scheduleRotations();
+    }
     this.timers.push(
       window.setTimeout(() => {
         this.onAutoStop?.();
-      }, MAX_MS),
+      }, this.maxMs),
     );
   }
 
@@ -71,7 +103,7 @@ export class ChunkedRecorder {
 
   elapsedMs() {
     if (!this.startedAt) return 0;
-    return Math.min(MAX_MS, Date.now() - this.startedAt);
+    return Math.min(this.maxMs, Date.now() - this.startedAt);
   }
 
   private createRecorderSlot(index: number): Active | null {
@@ -108,7 +140,7 @@ export class ChunkedRecorder {
     for (let n = 1; n < 6; n++) {
       const startNextAt = n * CHUNK_MS - OVERLAP_MS;
       const stopPrevAt = n * CHUNK_MS;
-      if (startNextAt >= MAX_MS) break;
+      if (startNextAt >= this.maxMs) break;
       this.timers.push(
         window.setTimeout(() => {
           if (!this.stopping) this.launch(n);
@@ -131,11 +163,9 @@ export class ChunkedRecorder {
     if (chunk.blob.size > 0) {
       this.finished[index] = chunk;
     }
-    if (index + 1 > this.nextIndex) this.nextIndex = index + 1;
-    this.nextIndex = Math.max(this.nextIndex, index);
   }
 
-  async stopWithPlayback(): Promise<RecordingResult> {
+  async stopWithPlayback(convertToWav = true): Promise<RecordingResult> {
     this.stopping = true;
     for (const id of this.timers) window.clearTimeout(id);
     this.timers = [];
@@ -148,28 +178,57 @@ export class ChunkedRecorder {
       if (this.fullSlot.recorder.state !== "inactive") this.fullSlot.recorder.stop();
       playbackPromise = this.fullSlot.stopped.then((c) => (c.blob.size > 0 ? c : null));
     }
-    const [chunks, playback] = await Promise.all([
-      Promise.all(pending.map((s) => s.stopped.then((c) => ({ ...c, index: s.index })))),
-      playbackPromise,
-    ]);
-    for (const chunk of chunks) {
-      if (chunk.blob.size > 0) {
-        this.finished[chunk.index] = { blob: chunk.blob, mimeType: chunk.mimeType };
-      }
+
+    const done = await Promise.all(pending.map(async (s) => ({ idx: s.index, chunk: await s.stopped })));
+    for (const item of done) {
+      if (item.chunk.blob.size > 0) this.finished[item.idx] = item.chunk;
     }
-    this.active = [];
-    this.fullSlot = null;
-    this.stream?.getTracks().forEach((t) => t.stop());
-    this.stream = null;
-    const finalChunks = this.finished.filter(Boolean);
-    return {
-      chunks: finalChunks,
-      playback: playback ?? finalChunks[0] ?? null,
-    };
+    const rawPlayback = await playbackPromise;
+
+    if (this.stream) {
+      for (const track of this.stream.getTracks()) track.stop();
+      this.stream = null;
+    }
+
+    const rawChunks = this.finished.filter((c): c is AudioChunk => Boolean(c && c.blob.size > 0));
+    if (!convertToWav) {
+      return { chunks: rawChunks, playback: rawPlayback };
+    }
+
+    const wavChunks = await Promise.all(
+      rawChunks.map(async (c) => {
+        const wav = await blobToMonoWav(c.blob, 24000);
+        return { blob: wav, mimeType: wav.type || c.mimeType };
+      }),
+    );
+
+    let wavPlayback: AudioChunk | null = null;
+    if (rawPlayback) {
+      const wav = await blobToMonoWav(rawPlayback.blob, 24000);
+      wavPlayback = { blob: wav, mimeType: wav.type || rawPlayback.mimeType };
+    }
+
+    return { chunks: wavChunks, playback: wavPlayback };
   }
 
   async stop(): Promise<AudioChunk[]> {
-    const { chunks } = await this.stopWithPlayback();
-    return chunks;
+    const res = await this.stopWithPlayback(true);
+    return res.chunks;
+  }
+
+  cancel() {
+    this.stopping = true;
+    for (const id of this.timers) window.clearTimeout(id);
+    this.timers = [];
+    for (const slot of this.active) {
+      if (slot.recorder.state !== "inactive") slot.recorder.stop();
+    }
+    if (this.fullSlot && this.fullSlot.recorder.state !== "inactive") {
+      this.fullSlot.recorder.stop();
+    }
+    if (this.stream) {
+      for (const track of this.stream.getTracks()) track.stop();
+      this.stream = null;
+    }
   }
 }

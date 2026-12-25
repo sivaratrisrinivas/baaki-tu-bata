@@ -32,7 +32,53 @@ export type TellingRow = {
   created_at: string;
 };
 
+export type TellingBridgeMeta = {
+  bridgedAudioPath: string | null;
+  englishCaption: string;
+  sourceLanguage: string;
+  wasBridged: boolean;
+  bridgeFallback: boolean;
+  fallbackReason?: string;
+};
+
+export type RoomChallenge = {
+  id: string;
+  partNumber: number;
+  tellingId: string;
+  challenger: ReaderRole;
+  teller: ReaderRole;
+  accusationText: string;
+  accusationAudioPath: string | null;
+  matchedBeatId: string | null;
+  tellingMatchesBook: boolean | null;
+  status: "awaiting_proof" | "resolved";
+  proofAudioPath: string | null;
+  proofBridgedAudioPath: string | null;
+  proofCaption: string | null;
+  verdict: "honest_film" | "honest_book" | "caught" | "decide" | null;
+  verdictText: string | null;
+  createdAt: string;
+};
+
+export type RoomMeta = {
+  voiceConsentB: boolean;
+  voiceIdB: string | null;
+  tellings: Record<string, TellingBridgeMeta>;
+  activeChallenge: RoomChallenge | null;
+  resolvedChallenges: RoomChallenge[];
+};
+
 const BUCKET = "btb-tellings";
+
+export function emptyRoomMeta(): RoomMeta {
+  return {
+    voiceConsentB: false,
+    voiceIdB: null,
+    tellings: {},
+    activeChallenge: null,
+    resolvedChallenges: [],
+  };
+}
 
 function config() {
   const url = process.env.SUPABASE_URL;
@@ -69,7 +115,13 @@ export function verifyRoomToken(room: RoomRow, token: string | null | undefined)
 }
 
 export function generateRoomId(): string {
-  return randomBytes(6).toString("base64url").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 8) || randomBytes(4).toString("hex");
+  return (
+    randomBytes(6)
+      .toString("base64url")
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "")
+      .slice(0, 8) || randomBytes(4).toString("hex")
+  );
 }
 
 export function generateToken(): string {
@@ -80,7 +132,7 @@ export async function createRoom(input: { readerAName: string; readerBName: stri
   const { url } = config();
   const row = {
     id: generateRoomId(),
-    book_id: "speckled-band",
+    book_id: "the-odyssey",
     reader_a_name: input.readerAName,
     reader_b_name: input.readerBName,
     token_a: generateToken(),
@@ -226,7 +278,7 @@ export async function uploadAudio(path: string, bytes: ArrayBuffer, mime: string
   const res = await fetch(`${url}/storage/v1/object/${BUCKET}/${path}`, {
     method: "POST",
     headers: baseHeaders({
-      "Content-Type": mime || "audio/webm",
+      "Content-Type": mime || "audio/wav",
       "x-upsert": "true",
     }),
     body: bytes,
@@ -251,22 +303,64 @@ export async function downloadAudio(
   }
   return {
     bytes: await res.arrayBuffer(),
-    contentType: res.headers.get("content-type") || "audio/webm",
+    contentType: res.headers.get("content-type") || "audio/wav",
   };
 }
 
-export async function deleteRoomAudio(roomId: string): Promise<number> {
-  const { url } = config();
-  const tellings = await listTellings(roomId);
-  const paths = tellings
-    .map((t) => t.audio_path)
-    .filter((p): p is string => Boolean(p));
+export async function loadRoomMeta(roomId: string): Promise<RoomMeta> {
+  try {
+    const file = await downloadAudio(`${roomId}/meta.json`);
+    if (!file) return emptyRoomMeta();
+    const text = new TextDecoder().decode(file.bytes);
+    const parsed = JSON.parse(text) as Partial<RoomMeta>;
+    return {
+      voiceConsentB: Boolean(parsed.voiceConsentB),
+      voiceIdB: parsed.voiceIdB ?? null,
+      tellings: parsed.tellings ?? {},
+      activeChallenge: parsed.activeChallenge ?? null,
+      resolvedChallenges: parsed.resolvedChallenges ?? [],
+    };
+  } catch {
+    return emptyRoomMeta();
+  }
+}
 
-  if (paths.length > 0) {
+export async function saveRoomMeta(roomId: string, meta: RoomMeta): Promise<void> {
+  const bytes = new TextEncoder().encode(JSON.stringify(meta));
+  try {
+    await uploadAudio(`${roomId}/meta.json`, bytes.buffer as ArrayBuffer, "application/json");
+  } catch {
+    // Fallback if bucket restricts application/json MIME
+    await uploadAudio(`${roomId}/meta.json`, bytes.buffer as ArrayBuffer, "application/octet-stream");
+  }
+}
+
+export async function deleteRoomAudio(roomId: string): Promise<{ deletedCount: number; voiceId: string | null }> {
+  const { url } = config();
+  const [tellings, meta] = await Promise.all([listTellings(roomId), loadRoomMeta(roomId)]);
+  const paths = new Set<string>();
+  for (const t of tellings) {
+    if (t.audio_path) paths.add(t.audio_path);
+  }
+  for (const tm of Object.values(meta.tellings)) {
+    if (tm.bridgedAudioPath) paths.add(tm.bridgedAudioPath);
+  }
+  const allChallenges = [
+    ...(meta.activeChallenge ? [meta.activeChallenge] : []),
+    ...meta.resolvedChallenges,
+  ];
+  for (const c of allChallenges) {
+    if (c.accusationAudioPath) paths.add(c.accusationAudioPath);
+    if (c.proofAudioPath) paths.add(c.proofAudioPath);
+    if (c.proofBridgedAudioPath) paths.add(c.proofBridgedAudioPath);
+  }
+
+  const list = [...paths];
+  if (list.length > 0) {
     await fetch(`${url}/storage/v1/object/${BUCKET}`, {
       method: "DELETE",
       headers: baseHeaders({ "Content-Type": "application/json" }),
-      body: JSON.stringify({ prefixes: paths }),
+      body: JSON.stringify({ prefixes: list }),
       cache: "no-store",
     });
   }
@@ -281,5 +375,17 @@ export async function deleteRoomAudio(roomId: string): Promise<number> {
     },
   );
 
-  return paths.length;
+  const voiceId = meta.voiceIdB;
+  meta.voiceIdB = null;
+  for (const k of Object.keys(meta.tellings)) {
+    meta.tellings[k].bridgedAudioPath = null;
+  }
+  if (meta.activeChallenge) {
+    meta.activeChallenge.accusationAudioPath = null;
+    meta.activeChallenge.proofAudioPath = null;
+    meta.activeChallenge.proofBridgedAudioPath = null;
+  }
+  await saveRoomMeta(roomId, meta).catch(() => {});
+
+  return { deletedCount: list.length, voiceId };
 }

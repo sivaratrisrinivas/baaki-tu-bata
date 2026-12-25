@@ -1,89 +1,97 @@
 {
-  "language": "te-IN",
-  "dialect": "Telangana Tinglish",
+  "language": "en-IN / te-IN",
+  "dialect": "Casual Telugu-English for Srinivas's parts; crisp English for Friend's parts",
   "fallbackFill": {
-    "name": "మచ్చా",
-    "part": "2",
-    "friend": "Ravi"
+    "name": "Srinivas",
+    "part": "4",
+    "friend": "your friend"
   },
+  "placards": [
+    "WE WANT PART {part}",
+    "20 YEARS WAS ENOUGH",
+    "{friend} IS STILL WAITING",
+    "JUST READ 2 PAGES"
+  ],
   "lines": [
     {
-      "id": "1",
-      "stage": 1,
-      "speaker": "Holmes",
-      "text": "ఏంది {name}, ఒక రోజు సంది నేను Baker Street ల కూర్సున్నా. దునియాల మస్తు కష్టమైన cases solve జేసినా. కానీ నువ్వు Part {part} ఎప్పుడు తెరుస్తావో నాకు అర్థమైతలేదు!"
-    },
-    {
-      "id": "2",
-      "stage": 1,
-      "speaker": "Watson",
-      "text": "నేను doctor ని, నా మాట ఇను {name}: రోజుకు రెండు సార్లు, తిండి తర్వాత, జర ఓ ఐదు pages చదువు. అంతే!"
-    },
-    {
-      "id": "3",
-      "stage": 1,
-      "speaker": "Helen Stoner",
-      "text": "{name}, నేను పొద్దుగాలనే భయంతో వణుకుకుంటా వచ్చినా. ఇగ భయం పోయింది, నిద్ర వస్తుంది. జర చదువు ప్లీజ్."
-    },
-    {
-      "id": "4",
-      "stage": 1,
-      "speaker": "Holmes",
-      "text": "పాపం నీ friend ఇంకా ఎదురు చూస్తున్నాడు {name}. నీ సగం చదివేస్తే, కథ ముంగటికి పోతది కదా!"
-    },
-    {
-      "id": "5",
-      "stage": 2,
-      "speaker": "Holmes",
-      "text": "రెండు రోజులాయే {name}! నా pipe సల్లగాయింది, నా chai సల్లగాయింది. కానీ Part {part} మాత్రం అక్కడే ఆగిపోయింది!"
-    },
-    {
-      "id": "6",
-      "stage": 2,
-      "speaker": "Watson",
-      "text": "రెండు రోజుల సంది ఈ medical bag పట్టుకొని నిలబడ్డా {name}. భుజం మస్తు నొప్పి పెడుతుంది. ఇప్పుడైనా page తిప్పరాదే!"
-    },
-    {
-      "id": "7",
-      "stage": 2,
-      "speaker": "Helen Stoner",
-      "text": "మొదట మా stepfather ని చూసి భయపడ్డా. ఇప్పుడు నువ్వు కథ మధ్యలనే వదిలేస్తావేమో అని గింత భయమైతుంది {name}!"
-    },
-    {
-      "id": "8",
-      "stage": 2,
-      "speaker": "Holmes",
-      "text": "ఇక్కడ Baker Street ల మా పనులన్నీ ఆగిపోయినాయి {name}. ఓ ఐదు నిమిషాలు చదివి నీ friend ని కాపాడు ఇగ!"
-    },
-    {
-      "id": "9",
+      "id": "cyclops-1",
       "stage": 3,
-      "speaker": "Dr. Roylott",
-      "text": "నేను ఈ story ల villain ని {name}. అయినా సరే, మూడు రోజుల తర్వాత వీళ్ళతో కలిసి dharna ల కూర్సున్నా. నువ్వు ఏం జేసినవో ఒక్కసారి ఆలోచించు!"
+      "speaker": "Cyclops",
+      "minPart": 2,
+      "languageCode": "en-IN",
+      "model": "bulbul:v3",
+      "speakerVoice": "varun",
+      "text": "Hey {name}, I have no eyes left and even I want to know what happens in Part {part}. {friend} is waiting—open the book!"
     },
     {
-      "id": "10",
+      "id": "cyclops-2",
       "stage": 3,
-      "speaker": "Dr. Roylott",
-      "text": "మూడు రోజుల సంది ఈ poker వంచి పట్టుకొని కూర్సున్నా {name}. నా చేతులు గుంజుతున్నాయి. ఇగ Part {part} open జేయి!"
+      "speaker": "Cyclops",
+      "minPart": 2,
+      "languageCode": "te-IN",
+      "model": "bulbul:v3",
+      "speakerVoice": "varun",
+      "text": "అరేయ్ {name}, నా ఒక్క కన్ను పోయినా నేను ఇంకా wait చేస్తున్నా! {friend} ని ఇలా వదిలేసి Part {part} చదవకుండా ఎక్కడికి పోయావు?"
     },
     {
-      "id": "11",
-      "stage": 3,
-      "speaker": "Holmes",
-      "text": "ఇన్నావా {name}? Villain గూడా మా సైడ్ వచ్చి కూర్సున్నాడు! గింతకన్నా పెద్ద warning నీకు ఎక్కడా దొరకదు!"
+      "id": "circe-1",
+      "stage": 2,
+      "speaker": "Circe",
+      "minPart": 3,
+      "languageCode": "en-IN",
+      "model": "bulbul:v4-flash",
+      "speakerVoice": "kavitha_te_conversation",
+      "text": "Listen {name}, I warned Odysseus about the Sirens in five minutes, and you need two days to read Part {part}? Don't make me turn your phone into a pig."
     },
     {
-      "id": "12",
-      "stage": 3,
-      "speaker": "Crowd",
-      "text": "మా demands పూర్తి జేయండి! Part {part} షురూ జేయండి! {name}, జర చదువు! నీ friend కు న్యాయం జేయి!"
+      "id": "circe-2",
+      "stage": 2,
+      "speaker": "Circe",
+      "minPart": 3,
+      "languageCode": "te-IN",
+      "model": "bulbul:v4-flash",
+      "speakerVoice": "kavitha_te_conversation",
+      "text": "{name}, Sirens కంటే dangerous నీ phone notifications ఏమో! {friend} అక్కడ wait చేస్తున్నారు, ముందు Part {part} open చేయి."
+    },
+    {
+      "id": "argos-1",
+      "stage": 1,
+      "speaker": "Argos",
+      "minPart": 4,
+      "languageCode": "te-IN",
+      "model": "bulbul:v4-flash",
+      "speakerVoice": "tarun_te_narration",
+      "text": "{name}, నేను ఇరవై ఏళ్ళు wait చేశాను. నువ్వు రెండు రోజుల్లో ఒక్క Part {part} కూడా చదవలేకపోయావా? {friend} అక్కడ చూస్తున్నారు!"
+    },
+    {
+      "id": "argos-2",
+      "stage": 1,
+      "speaker": "Argos",
+      "minPart": 4,
+      "languageCode": "en-IN",
+      "model": "bulbul:v4-flash",
+      "speakerVoice": "tarun_te_narration",
+      "text": "Hey {name}, I waited twenty years outside the gate without complaining once. You can spare three minutes for Part {part} before {friend} gives up on you."
+    },
+    {
+      "id": "penelope-1",
+      "stage": 2,
+      "speaker": "Penelope",
+      "minPart": 5,
+      "languageCode": "en-IN",
+      "model": "bulbul:v4-flash",
+      "speakerVoice": "kavitha_te_conversation",
+      "text": "{name}, I waited twenty years for my husband. I will not wait twenty years for your Part {part}. {friend} is still sitting here."
+    },
+    {
+      "id": "penelope-2",
+      "stage": 1,
+      "speaker": "Penelope",
+      "minPart": 5,
+      "languageCode": "te-IN",
+      "model": "bulbul:v4-flash",
+      "speakerVoice": "kavitha_te_conversation",
+      "text": "{name}, నేను రోజు రాత్రి loom విప్పుతూ ఇరవై ఏళ్ళు ఎదురుచూశాను. నువ్వు Part {part} చదవడానికి ఇంకా ఎన్ని రోజులు తీసుకుంటావు?"
     }
-  ],
-  "placards": [
-    "Part {part} open jeyi!",
-    "Bookmark kaadu, nyaayam kaavale!",
-    "{friend} ki justice ivvale!",
-    "Baaki eppudu cheptav?"
   ]
 }
