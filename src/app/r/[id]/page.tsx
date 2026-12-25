@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { getRoom, verifyRoomToken } from "@/lib/supabase";
 import { buildRoomClientState } from "@/lib/room-view";
-import { Logo } from "@/components/Logo";
 import { RoomClient } from "@/components/RoomClient";
 
 async function RoomContent({
@@ -21,17 +20,27 @@ async function RoomContent({
 
   if (!room || !me || !token) {
     return (
-      <main className="shoji-shell">
-        <header className="mast">
-          <Logo />
-        </header>
-        <section className="shoji-stage centered">
-          <h1 className="stage-heading">Link not valid.</h1>
-          <Link className="primary full" href="/">
-            Open a new room
-          </Link>
-        </section>
-      </main>
+      <div className="stage-frame">
+        <main className="stage-surface rag-paper book-surface">
+          <div className="book-spine" aria-hidden="true" />
+          <div className="book-edges" aria-hidden="true" />
+          <section className="book-page">
+            <header className="book-runhead">
+              <span>Baaki Tu Bata</span>
+              <span>Room</span>
+            </header>
+            <div className="book-rule" />
+            <div className="folio-center">
+              <h1 className="book-title" style={{ marginTop: 0 }}>
+                Link not valid.
+              </h1>
+              <Link className="solid-vermilion-btn" href="/">
+                Open Part 1
+              </Link>
+            </div>
+          </section>
+        </main>
+      </div>
     );
   }
 
@@ -46,14 +55,15 @@ export default function RoomPage(props: {
   return (
     <Suspense
       fallback={
-        <main className="shoji-shell">
-          <header className="mast compact">
-            <Logo />
-          </header>
-          <section className="shoji-stage centered">
-            <p className="stage-copy">Opening…</p>
-          </section>
-        </main>
+        <div className="stage-frame">
+          <main className="stage-surface rag-paper book-surface">
+            <div className="book-spine" aria-hidden="true" />
+            <div className="book-edges" aria-hidden="true" />
+            <section className="book-page">
+              <p className="folio-note">Opening…</p>
+            </section>
+          </main>
+        </div>
       }
     >
       <RoomContent params={props.params} searchParams={props.searchParams} />

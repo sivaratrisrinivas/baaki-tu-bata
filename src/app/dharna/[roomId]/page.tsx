@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DharnaClient } from "@/components/DharnaClient";
-import { Logo } from "@/components/Logo";
 import { DHARNA_LINES, DHARNA_PLACARDS, fillFromPublic, fillLine, publicDharnaFromRoom } from "@/lib/dharna";
 import { getRoom } from "@/lib/supabase";
 
@@ -36,17 +35,27 @@ async function DharnaContent({ params }: Props) {
 
   if (!view) {
     return (
-      <main className="shoji-shell">
-        <header className="mast">
-          <Logo />
-        </header>
-        <section className="shoji-stage centered">
-          <h1 className="stage-heading">Link not valid.</h1>
-          <Link className="primary full" href="/">
-            Open a new room
-          </Link>
-        </section>
-      </main>
+      <div className="stage-frame">
+        <main className="stage-surface rag-paper book-surface">
+          <div className="book-spine" aria-hidden="true" />
+          <div className="book-edges" aria-hidden="true" />
+          <section className="book-page">
+            <header className="book-runhead">
+              <span>Baaki Tu Bata</span>
+              <span>Dharna</span>
+            </header>
+            <div className="book-rule" />
+            <div className="folio-center">
+              <h1 className="book-title" style={{ marginTop: 0 }}>
+                Link not valid.
+              </h1>
+              <Link className="solid-vermilion-btn" href="/">
+                Open Part 1
+              </Link>
+            </div>
+          </section>
+        </main>
+      </div>
     );
   }
 
@@ -78,9 +87,11 @@ export default function DharnaPage(props: Props) {
   return (
     <Suspense
       fallback={
-        <main className="dharna-shell">
-          <p className="soft-note">Opening…</p>
-        </main>
+        <div className="stage-frame">
+          <main className="stage-surface broadsheet-paper broadsheet-surface">
+            <p className="bs-kicker">Opening…</p>
+          </main>
+        </div>
       }
     >
       <DharnaContent params={props.params} />

@@ -65,6 +65,10 @@ export class ChunkedRecorder {
     );
   }
 
+  getStream(): MediaStream | null {
+    return this.stream;
+  }
+
   elapsedMs() {
     if (!this.startedAt) return 0;
     return Math.min(MAX_MS, Date.now() - this.startedAt);

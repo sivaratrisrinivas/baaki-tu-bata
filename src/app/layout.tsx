@@ -1,21 +1,24 @@
 import type { Metadata } from "next";
-import { Literata, Noto_Sans_Telugu, Source_Sans_3 } from "next/font/google";
+import { Archivo_Black, Libre_Baskerville, Ramabhadra } from "next/font/google";
 import "./globals.css";
 
-const literata = Literata({
-  variable: "--font-literata",
+const libreBaskerville = Libre_Baskerville({
+  variable: "--font-serif",
   subsets: ["latin"],
+  weight: ["400", "700"],
+  style: ["normal", "italic"],
 });
 
-const sourceSans = Source_Sans_3({
-  variable: "--font-source-sans",
+const archivoBlack = Archivo_Black({
+  variable: "--font-display",
   subsets: ["latin"],
+  weight: "400",
 });
 
-const telugu = Noto_Sans_Telugu({
+const ramabhadra = Ramabhadra({
   variable: "--font-telugu",
   subsets: ["telugu"],
-  weight: ["400", "600"],
+  weight: "400",
 });
 
 export const metadata: Metadata = {
@@ -28,9 +31,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${literata.variable} ${sourceSans.variable} ${telugu.variable} h-full antialiased`}
+      className={`${libreBaskerville.variable} ${archivoBlack.variable} ${ramabhadra.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full">{children}</body>
     </html>
   );
 }

@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ChunkedRecorder, extensionForMime } from "@/lib/chunked-recorder";
 import type { RoomClientState } from "@/lib/room-view";
-import { Logo } from "./Logo";
-import { KintsugiSeam, ShojiDivider, ShojiPresence } from "./Shoji";
+import { OpenBook } from "./OpenBook";
+import { VoiceDial, formatDialTime } from "./VoiceDial";
 
 type BeatResult = { id: string; probability: number; passed: boolean };
 
@@ -22,12 +22,6 @@ type TellResponse = {
   error?: string;
 };
 
-function formatTime(ms: number) {
-  const s = Math.floor(ms / 1000);
-  const m = Math.floor(s / 60);
-  return m + ":" + String(s % 60).padStart(2, "0");
-}
-
 export function RoomClient({
   initialState,
   token,
@@ -39,13 +33,15 @@ export function RoomClient({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [audioDeletedNote, setAudioDeletedNote] = useState("");
-  const [listening, setListening] = useState(false);
 
+  // Telling state
   const [recording, setRecording] = useState(false);
   const [checking, setChecking] = useState(false);
   const [elapsed, setElapsed] = useState(0);
-  const [micBlocked, setMicBlocked] = useState(false);
-  const [tellResult, setTellResult] = useState<TellResponse | null>(null);
+  const [liveStream, setLiveStream] = useState<MediaStream | null>(null);
+  const [beats, setBeats] = useState<boolean[] | null>(null);
+  const [tellUnlocked, setTellUnlocked] = useState(false);
+  const [tellFinished, setTellFinished] = useState(false);
   const [tellMessage, setTellMessage] = useState("");
   const [adding, setAdding] = useState(false);
 
@@ -53,12 +49,32 @@ export function RoomClient({
   const transcriptRef = useRef("");
   const tickRef = useRef<number | null>(null);
 
+  // Listening state (friend's half)
+  const [playingIncoming, setPlayingIncoming] = useState(false);
+  const [incomingTimeMs, setIncomingTimeMs] = useState(0);
+  const [incomingDurationMs, setIncomingDurationMs] = useState(0);
+  const [incomingEnded, setIncomingEnded] = useState(false);
+  const [listenError, setListenError] = useState("");
+  const incomingAudioRef = useRef<HTMLAudioElement | null>(null);
+
   useEffect(() => {
     return () => {
       if (tickRef.current) window.clearInterval(tickRef.current);
       if (recorderRef.current) void recorderRef.current.stop();
+      if (incomingAudioRef.current) {
+        incomingAudioRef.current.pause();
+        incomingAudioRef.current = null;
+      }
     };
   }, []);
+
+  function stopIncomingAudio() {
+    if (incomingAudioRef.current) {
+      incomingAudioRef.current.pause();
+      incomingAudioRef.current = null;
+    }
+    setPlayingIncoming(false);
+  }
 
   async function refreshState() {
     setBusy(true);
@@ -73,6 +89,7 @@ export function RoomClient({
         setError(data.error || "Could not refresh.");
         return;
       }
+      stopIncomingAudio();
       setState(data);
     } catch {
       setError("No connection.");
@@ -95,7 +112,10 @@ export function RoomClient({
         setError(data.error || "Could not continue.");
         return;
       }
-      setTellResult(null);
+      stopIncomingAudio();
+      setBeats(null);
+      setTellUnlocked(false);
+      setTellFinished(false);
       setTellMessage("");
       transcriptRef.current = "";
       setAdding(false);
@@ -186,13 +206,15 @@ export function RoomClient({
         return;
       }
 
-      setTellResult(data);
       transcriptRef.current = data.transcript || transcriptRef.current;
+      const scores = Array.isArray(data.beats) ? data.beats.slice(0, 5) : [];
+      if (scores.length > 0) {
+        setBeats(scores.map((b) => Boolean(b.passed)));
+      }
 
       if (data.unlocked) {
-        if (typeof navigator !== "undefined" && "vibrate" in navigator) {
-          navigator.vibrate?.(18);
-        }
+        setTellUnlocked(true);
+        setTellFinished(Boolean(data.finished));
         setAdding(false);
         setTellMessage(
           data.finished
@@ -221,11 +243,15 @@ export function RoomClient({
     setError("");
     if (!append) {
       transcriptRef.current = "";
-      setTellResult(null);
+      setBeats(null);
+      setTellUnlocked(false);
       setAdding(false);
     }
-    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      setMicBlocked(true);
+    if (
+      typeof navigator === "undefined" ||
+      !navigator.mediaDevices?.getUserMedia ||
+      typeof MediaRecorder === "undefined"
+    ) {
       setTellMessage("Mic unavailable here.");
       return;
     }
@@ -236,15 +262,15 @@ export function RoomClient({
 
     try {
       await recorder.start();
-      setMicBlocked(false);
+      setLiveStream(recorder.getStream());
       setRecording(true);
       setElapsed(0);
       tickRef.current = window.setInterval(() => {
         setElapsed(recorder.elapsedMs());
-      }, 250);
+      }, 200);
     } catch {
       recorderRef.current = null;
-      setMicBlocked(true);
+      setLiveStream(null);
       setTellMessage("Allow mic access and try again.");
     }
   }
@@ -259,6 +285,7 @@ export function RoomClient({
       tickRef.current = null;
     }
     setRecording(false);
+    setLiveStream(null);
     const { chunks, playback } = await recorder.stopWithPlayback();
     if (durationMs < 1500 || chunks.length === 0) {
       setTellMessage("Speak for at least 2 seconds.");
@@ -273,7 +300,7 @@ export function RoomClient({
     setTellMessage("");
     try {
       const res = await fetch("/samples/part1-telling.mp3");
-      if (!res.ok) throw new Error("Sample missing");
+      if (!res.ok) throw new Error("missing");
       const blob = await res.blob();
       const item = { blob, mimeType: "audio/mpeg", name: "part1-telling.mp3" };
       await submitTelling([item], item, false);
@@ -283,268 +310,308 @@ export function RoomClient({
     }
   }
 
-  const footer = state.hasAnyAudio || audioDeletedNote ? (
-    <footer className="room-foot">
-      {audioDeletedNote ? <p className="privacy-ok">{audioDeletedNote}</p> : null}
-      {state.hasAnyAudio ? (
-        <button className="text-btn quiet" type="button" disabled={busy} onClick={() => void deleteAudio()}>
-          Delete audio
-        </button>
-      ) : null}
-    </footer>
-  ) : null;
+  function toggleIncomingAudio(tellingId: string) {
+    setListenError("");
+    if (!incomingAudioRef.current) {
+      const src =
+        "/api/rooms/" +
+        encodeURIComponent(state.id) +
+        "/audio/" +
+        encodeURIComponent(tellingId) +
+        "?k=" +
+        encodeURIComponent(token);
+      const audio = new Audio(src);
+      audio.onloadedmetadata = () => {
+        if (Number.isFinite(audio.duration) && audio.duration > 0) {
+          setIncomingDurationMs(Math.round(audio.duration * 1000));
+        }
+      };
+      audio.ontimeupdate = () => {
+        setIncomingTimeMs(Math.round(audio.currentTime * 1000));
+      };
+      audio.onended = () => {
+        setPlayingIncoming(false);
+        setIncomingEnded(true);
+      };
+      audio.onerror = () => {
+        setPlayingIncoming(false);
+        setListenError("Voice note unavailable.");
+      };
+      incomingAudioRef.current = audio;
+    }
+
+    const audio = incomingAudioRef.current;
+    if (playingIncoming) {
+      audio.pause();
+      setPlayingIncoming(false);
+    } else {
+      setPlayingIncoming(true);
+      void audio.play().catch(() => {
+        setPlayingIncoming(false);
+        setListenError("Tap Play again to listen.");
+      });
+    }
+  }
 
   // 1. FINISHED
   if (state.phase === "finished") {
     return (
-      <main className="shoji-shell">
-        <header className="mast compact">
-          <Logo />
-        </header>
-        <section className="shoji-stage centered">
-          <KintsugiSeam filled={[true, true, true, true, true]} />
-          <h1 className="stage-heading">Book finished.</h1>
-          <p className="stage-copy">
-            {state.myName} &amp; {state.friendName} · all 6 parts done. Audio deleted.
-          </p>
-          <div className="action-stack">
-            <Link className="primary full" href="/">
-              Read another
-            </Link>
-          </div>
-        </section>
-      </main>
+      <div className="stage-frame">
+        <main className="stage-surface rag-paper book-surface">
+          <div className="book-spine" aria-hidden="true" />
+          <div className="book-edges" aria-hidden="true" />
+          <section className="book-page">
+            <header className="book-runhead">
+              <span>{state.bookTitle}</span>
+              <span>Finished</span>
+            </header>
+            <div className="book-rule" />
+            <div className="folio-center">
+              <h1 className="book-title" style={{ marginTop: 0 }}>
+                Book finished.
+              </h1>
+              <p className="folio-note">
+                {state.myName} &amp; {state.friendName} · all {state.totalParts} parts done. Audio deleted.
+              </p>
+              <Link className="solid-vermilion-btn" href="/">
+                Open Part 1
+              </Link>
+            </div>
+          </section>
+        </main>
+      </div>
     );
   }
 
-  // 2. YOUR TURN — READING
+  // 2. MY TURN: READING -> OPEN CLOTH-SPINE BOOK
   if (state.isMyTurn && state.phase === "reading" && state.part) {
     return (
-      <main className="reader">
-        <header className="reader-top">
-          <Logo />
-        </header>
-        <article className="story">
-          <p className="eyebrow">Part {state.part.number} of {state.totalParts} · {state.myName}</p>
-          <h1 className="story-title">{state.part.title}</h1>
-          {state.part.paragraphs.map((p, i) => (
-            <p key={i}>{p}</p>
-          ))}
-          {state.part.number < state.totalParts ? (
-            <ShojiDivider label={"Part " + (state.part.number + 1) + " · Behind " + state.friendName + "'s screen"} />
-          ) : null}
-        </article>
-        {error ? <p className="notice">{error}</p> : null}
-        <div className="dock">
-          <button
-            className="primary"
-            type="button"
-            disabled={busy}
-            onClick={() => void advance("start_telling")}
-          >
-            {busy ? "Opening…" : "Tell " + state.friendName}
-          </button>
-        </div>
-        {footer}
-      </main>
-    );
-  }
-
-  // 3. YOUR TURN — LISTENING
-  if (state.isMyTurn && state.phase === "listening") {
-    const audioSrc =
-      state.incomingTelling && state.incomingTelling.hasAudio
-        ? "/api/rooms/" + encodeURIComponent(state.id) + "/audio/" + encodeURIComponent(state.incomingTelling.id) + "?k=" + encodeURIComponent(token)
-        : null;
-
-    return (
-      <main className="shoji-shell">
-        <header className="mast compact">
-          <Logo />
-        </header>
-        <section className="shoji-stage centered">
-          <h1 className="stage-heading">
-            {state.friendName} told Part {state.currentPart - 1}.
-          </h1>
-
-          {audioSrc ? (
-            <ShojiPresence playing={listening}>
-              <audio
-                className="audio-player"
-                controls
-                playsInline
-                preload="metadata"
-                src={audioSrc}
-                onPlay={() => setListening(true)}
-                onPause={() => setListening(false)}
-                onEnded={() => setListening(false)}
-              />
-            </ShojiPresence>
-          ) : (
-            <p className="soft-note">Audio deleted. Go straight to Part {state.currentPart}.</p>
-          )}
-
-          {error ? <p className="notice">{error}</p> : null}
-
-          <div className="action-stack">
-            <button
-              className="primary full"
-              type="button"
-              disabled={busy}
-              onClick={() => void advance("start_reading")}
-            >
-              {busy ? "Opening…" : "Open Part " + state.currentPart}
-            </button>
-          </div>
-        </section>
-        {footer}
-      </main>
-    );
-  }
-
-  // 4. YOUR TURN — TELLING
-  if (state.isMyTurn && state.phase === "telling") {
-    const filledCount = tellResult ? tellResult.beats.filter((b) => b.passed).length : 0;
-    const unlocked = Boolean(tellResult?.unlocked);
-    const waTurnText = tellResult?.finished
-      ? "We finished " + state.bookTitle + " on Baaki Tu Bata!"
-      : "Part " + (tellResult?.nextPart ?? state.currentPart + 1) + " is unlocked for you on Baaki Tu Bata!";
-    const waTurnHref = "https://wa.me/?text=" + encodeURIComponent(waTurnText);
-
-    return (
-      <main className={recording ? "shoji-shell lantern-lit" : "shoji-shell"}>
-        <header className="mast compact">
-          <Logo />
-        </header>
-
-        <section className="shoji-stage centered">
-          <h1 className="stage-heading">
-            {unlocked
-              ? tellResult?.finished
-                ? "Book finished."
-                : "Part " + tellResult?.nextPart + " unlocked for " + state.friendName + "."
-              : "Tell " + state.friendName + " Part " + state.currentPart}
-          </h1>
-
-          <KintsugiSeam filled={[0, 1, 2, 3, 4].map((i) => i < filledCount)} />
-
-          {!unlocked ? (
-            <>
-              <div className="record-block">
+      <OpenBook
+        bookTitle={state.bookTitle}
+        partNumber={state.part.number}
+        title={state.part.title}
+        paragraphs={state.part.paragraphs}
+        actionLabel="Tell your half"
+        actionDisabled={busy}
+        onAction={() => void advance("start_telling")}
+        folio={
+          <>
+            <span>{state.part.number}</span>
+            {state.hasAnyAudio ? (
+              <>
+                <span className="folio-dot" aria-hidden="true">·</span>
                 <button
-                  className={recording ? "record live" : "record"}
                   type="button"
-                  disabled={checking}
-                  aria-label={recording ? "Stop recording" : "Start recording"}
-                  onClick={() => {
-                    if (recording) void finishRecording();
-                    else void startRecording(adding && Boolean(transcriptRef.current));
-                  }}
+                  className="folio-link"
+                  disabled={busy}
+                  onClick={() => void deleteAudio()}
                 >
-                  <span className="record-core" />
+                  Delete audio
                 </button>
-                <p className="timer" aria-live="polite">
-                  {recording ? (
-                    <>
-                      <span className="rec-dot" />
-                      {formatTime(elapsed)}
-                    </>
-                  ) : checking ? (
-                    "Checking…"
-                  ) : adding ? (
-                    "Add the missing bit"
-                  ) : (
-                    "Tap to tell"
-                  )}
-                </p>
-              </div>
-
-              {tellMessage ? <p className="whisper">{tellMessage}</p> : null}
-              {error ? <p className="notice">{error}</p> : null}
-
-              {state.myAttemptCount >= 3 ? (
-                <p className="soft-note">
-                  3 tries done. {state.friendName} can accept your telling now.
-                </p>
-              ) : null}
-
-              {state.currentPart === 1 && (micBlocked || !tellResult) ? (
-                <button
-                  className={micBlocked ? "text-btn" : "text-btn quiet"}
-                  type="button"
-                  disabled={checking || recording}
-                  onClick={() => void usePart1Sample()}
-                >
-                  Play sample telling
-                </button>
-              ) : null}
-            </>
-          ) : (
-            <div className="action-stack">
-              <a className="primary full" href={waTurnHref} target="_blank" rel="noopener noreferrer">
-                Tell {state.friendName} on WhatsApp
-              </a>
-              <button className="text-btn quiet" type="button" disabled={busy} onClick={() => void refreshState()}>
-                {tellResult?.finished ? "Finish" : "Waiting screen"}
-              </button>
-            </div>
-          )}
-        </section>
-
-        {footer}
-      </main>
-    );
-  }
-
-  // 5. FRIEND'S TURN — WAITING
-  const waNudgeText = "Hey " + state.friendName + ", waiting on Part " + state.currentPart + ". Baaki tu bata!";
-  const waNudgeHref = "https://wa.me/?text=" + encodeURIComponent(waNudgeText);
-  const friendAudioSrc =
-    state.canAcceptFriendTelling && state.latestFriendTelling?.hasAudio
-      ? "/api/rooms/" + encodeURIComponent(state.id) + "/audio/" + encodeURIComponent(state.latestFriendTelling.id) + "?k=" + encodeURIComponent(token)
-      : null;
-
-  return (
-    <main className="shoji-shell">
-      <header className="mast compact">
-        <Logo />
-      </header>
-
-      <section className="shoji-stage centered">
-        <h1 className="stage-heading">Waiting on {state.friendName}</h1>
-
-        <ShojiDivider label={"Part " + state.currentPart + " · Behind " + state.friendName + "'s screen"} />
-
-        {state.canAcceptFriendTelling ? (
-          <div className="escape-card">
-            <p className="soft-note">{state.friendName} tried 3 times.</p>
-            {friendAudioSrc ? (
-              <audio className="audio-player" controls playsInline preload="metadata" src={friendAudioSrc} />
+              </>
             ) : null}
-            <button className="primary full" type="button" disabled={busy} onClick={() => void acceptFriendTelling()}>
-              {busy ? "Accepting…" : "Accept " + state.friendName + "'s telling"}
+          </>
+        }
+      />
+    );
+  }
+
+  // 3. MY TURN: TELLING -> NAGRA / LEICA DIAL
+  if (state.isMyTurn && state.phase === "telling") {
+    const keyGlyph = tellUnlocked ? "arrow" : recording ? "stop" : "mic";
+    const keyLabel = tellUnlocked
+      ? tellFinished
+        ? "Finish book"
+        : "Pass to " + state.friendName
+      : checking
+        ? "Checking your telling…"
+        : recording
+          ? "Done telling"
+          : adding
+            ? "Add what you missed"
+            : "Tap to tell";
+
+    return (
+      <VoiceDial
+        eyebrow={`Part ${state.currentPart} · Your half`}
+        heading={`For ${state.friendName}`}
+        timeText={formatDialTime(elapsed)}
+        recording={recording}
+        checking={checking}
+        progress={recording ? Math.min(1, elapsed / 60_000) : tellUnlocked ? 1 : 0}
+        liveStream={liveStream}
+        beats={beats}
+        keyGlyph={keyGlyph}
+        keyVariant="dial"
+        keyLabel={keyLabel}
+        keyDisabled={checking || busy}
+        onKeyPress={() => {
+          if (tellUnlocked) {
+            void refreshState();
+          } else if (recording) {
+            void finishRecording();
+          } else {
+            void startRecording(adding);
+          }
+        }}
+        note={tellMessage || error}
+        footer={
+          <>
+            {state.currentPart === 1 && !tellUnlocked ? (
+              <button
+                type="button"
+                className="dial-link"
+                disabled={recording || checking}
+                onClick={() => void usePart1Sample()}
+              >
+                Play sample
+              </button>
+            ) : null}
+            {state.hasAnyAudio ? (
+              <button
+                type="button"
+                className="dial-link"
+                disabled={busy}
+                onClick={() => void deleteAudio()}
+              >
+                Delete audio
+              </button>
+            ) : null}
+          </>
+        }
+      />
+    );
+  }
+
+  // 4. MY TURN: LISTENING -> NAGRA / LEICA DIAL IN PLAYBACK MODE (ZERO TEXT SUMMARY)
+  if (state.isMyTurn && state.phase === "listening") {
+    const incoming = state.incomingTelling;
+    const progress =
+      incomingDurationMs > 0 ? Math.min(1, incomingTimeMs / incomingDurationMs) : 0;
+
+    return (
+      <VoiceDial
+        eyebrow={`Part ${incoming?.partNumber ?? state.currentPart - 1} · ${state.friendName}'s half`}
+        heading={`Listen to ${state.friendName}`}
+        timeText={formatDialTime(incomingTimeMs > 0 ? incomingTimeMs : incomingDurationMs)}
+        progress={progress}
+        keyGlyph={
+          !incoming?.hasAudio || incomingEnded
+            ? "arrow"
+            : playingIncoming
+              ? "pause"
+              : "play"
+        }
+        keyVariant={!incoming?.hasAudio || incomingEnded ? "dial" : "machined"}
+        keyLabel={
+          !incoming?.hasAudio || incomingEnded
+            ? `Read Part ${state.currentPart}`
+            : playingIncoming
+              ? "Pause"
+              : `Play ${state.friendName}'s voice`
+        }
+        keyDisabled={busy}
+        onKeyPress={() => {
+          if (!incoming?.hasAudio || incomingEnded) {
+            void advance("start_reading");
+          } else {
+            toggleIncomingAudio(incoming.id);
+          }
+        }}
+        note={listenError || error}
+        footer={
+          <>
+            {incoming?.hasAudio && !incomingEnded ? (
+              <button
+                type="button"
+                className="dial-link bright"
+                disabled={busy}
+                onClick={() => void advance("start_reading")}
+              >
+                Read Part {state.currentPart} →
+              </button>
+            ) : null}
+            {state.hasAnyAudio ? (
+              <button
+                type="button"
+                className="dial-link"
+                disabled={busy}
+                onClick={() => void deleteAudio()}
+              >
+                Delete audio
+              </button>
+            ) : null}
+          </>
+        }
+      />
+    );
+  }
+
+  // 5. WAITING FOR FRIEND -> CLOSED BOOK FOLIO
+  return (
+    <div className="stage-frame">
+      <main className="stage-surface rag-paper book-surface">
+        <div className="book-spine" aria-hidden="true" />
+        <div className="book-edges" aria-hidden="true" />
+
+        <section className="book-page">
+          <header className="book-runhead">
+            <span>{state.bookTitle}</span>
+            <span>Part {state.currentPart}</span>
+          </header>
+          <div className="book-rule" />
+
+          <div className="folio-center">
+            <h1 className="book-title" style={{ marginTop: 0 }}>
+              {state.friendName}&apos;s turn on Part {state.currentPart}.
+            </h1>
+            <p className="folio-note">
+              Your pages unlock once {state.friendName} tells their half.
+            </p>
+            {error ? <p className="inline-error">{error}</p> : null}
+            {audioDeletedNote ? <p className="folio-note">{audioDeletedNote}</p> : null}
+
+            <button
+              type="button"
+              className="solid-vermilion-btn"
+              disabled={busy}
+              onClick={() => void refreshState()}
+            >
+              {busy ? "Checking…" : "Check again"}
             </button>
+
+            {state.canAcceptFriendTelling ? (
+              <button
+                type="button"
+                className="folio-link"
+                disabled={busy}
+                onClick={() => void acceptFriendTelling()}
+              >
+                Accept {state.friendName}&apos;s telling anyway
+              </button>
+            ) : null}
+
+            <div className="book-folio-row" style={{ justifyContent: "flex-start" }}>
+              <Link className="folio-link" href={`/dharna/${state.id}`}>
+                Stage a dharna
+              </Link>
+              {state.hasAnyAudio ? (
+                <>
+                  <span className="folio-dot" aria-hidden="true">·</span>
+                  <button
+                    type="button"
+                    className="folio-link"
+                    disabled={busy}
+                    onClick={() => void deleteAudio()}
+                  >
+                    Delete audio
+                  </button>
+                </>
+              ) : null}
+            </div>
           </div>
-        ) : null}
-
-        {error ? <p className="notice">{error}</p> : null}
-
-        <div className="action-stack">
-          <button className="primary full" type="button" disabled={busy} onClick={() => void refreshState()}>
-            {busy ? "Checking…" : "Check again"}
-          </button>
-          <div className="quiet-row">
-            <Link className="text-btn" href={"/dharna/" + encodeURIComponent(state.id)}>
-              Start a dharna
-            </Link>
-            <a className="text-btn quiet" href={waNudgeHref} target="_blank" rel="noopener noreferrer">
-              Nudge on WhatsApp
-            </a>
-          </div>
-        </div>
-      </section>
-
-      {footer}
-    </main>
+        </section>
+      </main>
+    </div>
   );
 }

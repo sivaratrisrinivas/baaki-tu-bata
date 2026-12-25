@@ -2,34 +2,24 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ChunkedRecorder, extensionForMime, type AudioChunk } from "@/lib/chunked-recorder";
-import { DharnaScene } from "./DharnaScene";
-import { FreshLine } from "./FreshLine";
-import { Logo } from "./Logo";
-import { KintsugiSeam, KintsugiStepBar, ShojiDivider, ShojiPresence } from "./Shoji";
-import type { DharnaNote } from "./DharnaClient";
+import { ChunkedRecorder, extensionForMime } from "@/lib/chunked-recorder";
+import { OpenBook } from "./OpenBook";
+import { VoiceDial, formatDialTime } from "./VoiceDial";
+import { DharnaBroadsheet, type BroadsheetNote } from "./DharnaBroadsheet";
 
-type Step = 1 | 2 | 3 | 4;
-type Stage = 1 | 2 | 3;
+type Step = "read" | "tell" | "listen" | "dharna";
 
-type BeatScore = { id: string; probability: number; passed: boolean };
+type BeatResult = { id: string; probability: number; passed: boolean };
 
-type CheckResult = {
+type CheckResponse = {
   unlocked: boolean;
   passed: number;
   transcript: string;
-  beats: BeatScore[];
+  beats: BeatResult[];
   nudge: string | null;
   empty?: boolean;
   error?: string;
 };
-
-function formatTime(ms: number) {
-  const total = Math.floor(ms / 1000);
-  const m = Math.floor(total / 60);
-  const s = total % 60;
-  return m + ":" + s.toString().padStart(2, "0");
-}
 
 export function TrialClient({
   partTitle,
@@ -39,118 +29,90 @@ export function TrialClient({
 }: {
   partTitle: string;
   excerpt: string[];
-  notes: DharnaNote[];
+  notes: BroadsheetNote[];
   placards: string[];
 }) {
-  const [step, setStep] = useState<Step>(1);
+  const [step, setStep] = useState<Step>("read");
 
+  // Tell step state
   const [recording, setRecording] = useState(false);
   const [checking, setChecking] = useState(false);
   const [elapsed, setElapsed] = useState(0);
-  const [filled, setFilled] = useState<boolean[]>([false, false, false, false, false]);
-  const [result, setResult] = useState<CheckResult | null>(null);
-  const [message, setMessage] = useState("");
-  const [checkError, setCheckError] = useState("");
-  const [micBlocked, setMicBlocked] = useState(false);
+  const [liveStream, setLiveStream] = useState<MediaStream | null>(null);
+  const [beats, setBeats] = useState<boolean[] | null>(null);
+  const [unlocked, setUnlocked] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [sampleMode, setSampleMode] = useState<"pass" | "bluff" | null>(null);
+  const [note, setNote] = useState("");
 
   const recorderRef = useRef<ChunkedRecorder | null>(null);
-  const tickRef = useRef<number | null>(null);
   const transcriptRef = useRef("");
+  const tickRef = useRef<number | null>(null);
 
-  const [raviPlaying, setRaviPlaying] = useState(false);
-  const [raviProgress, setRaviProgress] = useState(0);
-  const [raviError, setRaviError] = useState("");
-  const raviAudioRef = useRef<HTMLAudioElement | null>(null);
-
-  const [stage, setStage] = useState<Stage>(1);
-  const [showLockScreen, setShowLockScreen] = useState(false);
-  const [playingId, setPlayingId] = useState<string | null>(null);
-  const [dharnaProgress, setDharnaProgress] = useState<Record<string, number>>({});
-  const [dharnaError, setDharnaError] = useState("");
-  const dharnaAudioRef = useRef<HTMLAudioElement | null>(null);
+  // Listen step state (friend's Part 2 voice note)
+  const [playingFriend, setPlayingFriend] = useState(false);
+  const [friendTimeMs, setFriendTimeMs] = useState(0);
+  const [friendDurationMs, setFriendDurationMs] = useState(21_000);
+  const [friendEnded, setFriendEnded] = useState(false);
+  const [listenError, setListenError] = useState("");
+  const friendAudioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     return () => {
       if (tickRef.current) window.clearInterval(tickRef.current);
-      void recorderRef.current?.stop();
-      raviAudioRef.current?.pause();
-      dharnaAudioRef.current?.pause();
+      if (recorderRef.current) void recorderRef.current.stop();
+      if (friendAudioRef.current) {
+        friendAudioRef.current.pause();
+        friendAudioRef.current = null;
+      }
     };
   }, []);
 
-  function stopAllAudio() {
-    if (raviAudioRef.current) {
-      raviAudioRef.current.pause();
-      raviAudioRef.current = null;
+  function stopFriendAudio() {
+    if (friendAudioRef.current) {
+      friendAudioRef.current.pause();
     }
-    setRaviPlaying(false);
-    if (dharnaAudioRef.current) {
-      dharnaAudioRef.current.pause();
-      dharnaAudioRef.current = null;
-    }
-    setPlayingId(null);
+    setPlayingFriend(false);
   }
 
-  function goToStep(next: Step) {
-    stopAllAudio();
-    setStep(next);
-    window.scrollTo({ top: 0, behavior: "instant" });
-  }
-
-  async function sendChunks(chunks: AudioChunk[], previousTranscript: string) {
+  async function submitCheck(
+    blobs: { blob: Blob; mimeType: string; name?: string }[],
+    append: boolean,
+  ) {
     setChecking(true);
-    setCheckError("");
-    setMessage("");
-
+    setNote("");
     const form = new FormData();
-    chunks.forEach((chunk, i) => {
-      const ext = extensionForMime(chunk.mimeType || chunk.blob.type);
-      form.append("chunks", chunk.blob, "chunk-" + String(i).padStart(2, "0") + "." + ext);
-    });
     form.append("partNumber", "1");
-    if (previousTranscript) form.append("previousTranscript", previousTranscript);
+    if (append && transcriptRef.current) {
+      form.append("previousTranscript", transcriptRef.current);
+    }
+    blobs.forEach((chunk, i) => {
+      const ext = extensionForMime(chunk.mimeType);
+      form.append("chunks", chunk.blob, chunk.name ?? "chunk-" + i + "." + ext);
+    });
 
     try {
       const res = await fetch("/api/check-telling", { method: "POST", body: form });
-      const data = (await res.json()) as CheckResult & { error?: string };
-      if (!res.ok || data.error) {
-        setCheckError(data.error || "Check failed. Try again.");
+      const data = (await res.json()) as CheckResponse;
+      if (!res.ok) {
+        setNote(data.error || "Check failed. Try again.");
         return;
       }
-
-      if (data.empty) {
-        setMessage("No voice caught. Try speaking closer.");
-        return;
+      transcriptRef.current = data.transcript || transcriptRef.current;
+      const scores = Array.isArray(data.beats) ? data.beats.slice(0, 5) : [];
+      if (scores.length > 0) {
+        setBeats(scores.map((b) => Boolean(b.passed)));
       }
-
-      transcriptRef.current = data.transcript || previousTranscript;
-      setResult(data);
-      const scores = data.beats ?? [];
-      setFilled([false, false, false, false, false]);
-      scores.forEach((beat, i) => {
-        window.setTimeout(() => {
-          if (beat.passed && typeof navigator !== "undefined" && "vibrate" in navigator) {
-            navigator.vibrate?.(10);
-          }
-          setFilled((prev) => {
-            const copy = [...prev];
-            copy[i] = Boolean(beat.passed);
-            return copy;
-          });
-        }, 140 * (i + 1));
-      });
-
       if (data.unlocked) {
+        setUnlocked(true);
         setAdding(false);
-        setMessage("Part 2 unlocked for Ravi.");
+        setNote("Part 2 unlocked for Ravi.");
       } else {
-        setAdding(true);
-        setMessage(data.nudge || "Tell a little more of what happened.");
+        setUnlocked(false);
+        setAdding(!data.empty);
+        setNote(data.nudge || "Tell a little more of what happened.");
       }
     } catch {
-      setCheckError("No connection. Try again.");
+      setNote("No connection. Try again.");
     } finally {
       setChecking(false);
     }
@@ -158,14 +120,11 @@ export function TrialClient({
 
   async function startRecording(asAddition: boolean) {
     if (recording || checking) return;
-    setCheckError("");
-    setMessage("");
-    setSampleMode(null);
-
+    setNote("");
     if (!asAddition) {
       transcriptRef.current = "";
-      setResult(null);
-      setFilled([false, false, false, false, false]);
+      setBeats(null);
+      setUnlocked(false);
     }
     setAdding(asAddition);
 
@@ -174,17 +133,17 @@ export function TrialClient({
       !navigator.mediaDevices?.getUserMedia ||
       typeof MediaRecorder === "undefined"
     ) {
-      setMicBlocked(true);
-      setMessage("Mic unavailable. Use a sample below.");
+      setNote("Mic unavailable. Use Play sample below.");
       return;
     }
 
+    const recorder = new ChunkedRecorder();
+    recorder.onAutoStop = () => void finishRecording(asAddition);
+    recorderRef.current = recorder;
+
     try {
-      const recorder = new ChunkedRecorder();
-      recorder.onAutoStop = () => void finishRecording(asAddition);
       await recorder.start();
-      recorderRef.current = recorder;
-      setMicBlocked(false);
+      setLiveStream(recorder.getStream());
       setRecording(true);
       setElapsed(0);
       tickRef.current = window.setInterval(() => {
@@ -192,8 +151,8 @@ export function TrialClient({
       }, 200);
     } catch {
       recorderRef.current = null;
-      setMicBlocked(true);
-      setMessage("Mic blocked. Tap a sample below.");
+      setLiveStream(null);
+      setNote("Mic blocked. Use Play sample below.");
     }
   }
 
@@ -207,371 +166,247 @@ export function TrialClient({
       tickRef.current = null;
     }
     setRecording(false);
-    const chunks = await recorder.stop();
+    setLiveStream(null);
+    const { chunks } = await recorder.stopWithPlayback();
     if (durationMs < 1500 || chunks.length === 0) {
-      setMessage("Speak for at least 2 seconds.");
+      setNote("Speak for at least 2 seconds.");
       return;
     }
-    await sendChunks(chunks, asAddition ? transcriptRef.current : "");
+    await submitCheck(chunks, asAddition);
   }
 
-  async function runSample(mode: "pass" | "bluff") {
+  async function runSample(kind: "pass" | "bluff") {
     if (recording || checking) return;
-    setSampleMode(mode);
-    setCheckError("");
-    setMessage("");
     setChecking(true);
+    setNote("");
+    setBeats(null);
+    setUnlocked(false);
+    setAdding(false);
+    transcriptRef.current = "";
+    const url = kind === "pass" ? "/samples/part1-telling.mp3" : "/samples/part1-bluff.mp3";
+    const name = kind === "pass" ? "part1-telling.mp3" : "part1-bluff.mp3";
     try {
-      const url = mode === "pass" ? "/samples/part1-telling.mp3" : "/samples/part1-bluff.mp3";
       const res = await fetch(url);
-      if (!res.ok) throw new Error("sample missing");
+      if (!res.ok) throw new Error("missing");
       const blob = await res.blob();
-      transcriptRef.current = "";
-      setResult(null);
-      setFilled([false, false, false, false, false]);
-      await sendChunks([{ blob, mimeType: blob.type || "audio/mpeg" }], "");
+      await submitCheck([{ blob, mimeType: "audio/mpeg", name }], false);
     } catch {
       setChecking(false);
-      setCheckError("Could not load sample. Try again.");
+      setNote("Sample unavailable.");
     }
   }
 
-  function toggleRaviVoice() {
-    setRaviError("");
-    if (raviPlaying && raviAudioRef.current) {
-      raviAudioRef.current.pause();
-      setRaviPlaying(false);
-      return;
-    }
-    if (!raviAudioRef.current) {
+  function toggleFriendAudio() {
+    setListenError("");
+    if (!friendAudioRef.current) {
       const audio = new Audio("/audio/trial/friend-part2.mp3");
+      audio.onloadedmetadata = () => {
+        if (Number.isFinite(audio.duration) && audio.duration > 0) {
+          setFriendDurationMs(Math.round(audio.duration * 1000));
+        }
+      };
       audio.ontimeupdate = () => {
-        if (!audio.duration || !Number.isFinite(audio.duration)) return;
-        setRaviProgress(audio.currentTime / audio.duration);
+        setFriendTimeMs(Math.round(audio.currentTime * 1000));
       };
       audio.onended = () => {
-        setRaviProgress(1);
-        setRaviPlaying(false);
+        setPlayingFriend(false);
+        setFriendEnded(true);
+        setFriendTimeMs(Math.round((audio.duration || 21) * 1000));
       };
       audio.onerror = () => {
-        setRaviError("Could not play. Tap again.");
-        setRaviPlaying(false);
+        setPlayingFriend(false);
+        setListenError("Voice note unavailable.");
       };
-      raviAudioRef.current = audio;
+      friendAudioRef.current = audio;
     }
-    setRaviPlaying(true);
-    void raviAudioRef.current.play().catch(() => {
-      setRaviError("Tap play again.");
-      setRaviPlaying(false);
-    });
+
+    const audio = friendAudioRef.current;
+    if (playingFriend) {
+      audio.pause();
+      setPlayingFriend(false);
+    } else {
+      if (friendEnded) {
+        audio.currentTime = 0;
+        setFriendEnded(false);
+      }
+      setPlayingFriend(true);
+      void audio.play().catch(() => {
+        setPlayingFriend(false);
+        setListenError("Tap Play again to listen.");
+      });
+    }
   }
 
-  function toggleDharnaNote(note: DharnaNote) {
-    setDharnaError("");
-    if (playingId === note.id && dharnaAudioRef.current) {
-      dharnaAudioRef.current.pause();
-      dharnaAudioRef.current = null;
-      setPlayingId(null);
-      return;
-    }
-    if (dharnaAudioRef.current) {
-      dharnaAudioRef.current.pause();
-      dharnaAudioRef.current = null;
-    }
-    setPlayingId(note.id);
-    const audio = new Audio("/audio/dharna/" + note.id + ".mp3");
-    dharnaAudioRef.current = audio;
-    audio.ontimeupdate = () => {
-      if (!audio.duration || !Number.isFinite(audio.duration)) return;
-      setDharnaProgress((prev) => ({ ...prev, [note.id]: audio.currentTime / audio.duration }));
-    };
-    audio.onended = () => {
-      setDharnaProgress((prev) => ({ ...prev, [note.id]: 1 }));
-      setPlayingId(null);
-      dharnaAudioRef.current = null;
-    };
-    audio.onerror = () => {
-      setDharnaError("Could not play. Tap again.");
-      setPlayingId(null);
-    };
-    void audio.play().catch(() => {
-      setDharnaError("Tap play again.");
-      setPlayingId(null);
-    });
-  }
-
-  // STEP 1: Read your half
-  if (step === 1) {
+  // 1. READ STEP
+  if (step === "read") {
     return (
-      <main className="reader">
-        <header className="reader-top">
-          <Logo />
-          <KintsugiStepBar step={1} />
-        </header>
-
-        <article className="story">
-          <p className="eyebrow">Part 1 · Your half</p>
-          <h1 className="story-title">{partTitle}</h1>
-          {excerpt.map((p, i) => (
-            <p key={i}>{p}</p>
-          ))}
-          <ShojiDivider label="Part 2 · Behind Ravi's screen" />
-        </article>
-
-        <div className="dock">
-          <button className="primary" type="button" onClick={() => goToStep(2)}>
-            Tell Ravi
-          </button>
-        </div>
-      </main>
+      <OpenBook
+        bookTitle="The Speckled Band"
+        partNumber={1}
+        title={partTitle}
+        paragraphs={excerpt}
+        actionLabel="Tell your half"
+        onAction={() => {
+          setStep("tell");
+          setNote("");
+        }}
+        folio={
+          <>
+            <span>1</span>
+            <span className="folio-dot" aria-hidden="true">·</span>
+            <Link className="folio-link" href="/">
+              Read with a friend
+            </Link>
+          </>
+        }
+      />
     );
   }
 
-  // STEP 2: Tell aloud
-  if (step === 2) {
-    const unlocked = Boolean(result?.unlocked);
+  // 2. TELL STEP (NAGRA/LEICA DIAL)
+  if (step === "tell") {
+    const keyGlyph = unlocked ? "arrow" : recording ? "stop" : "mic";
+    const keyLabel = unlocked
+      ? "Hear Ravi's Part 2"
+      : checking
+        ? "Checking your telling…"
+        : recording
+          ? "Done telling"
+          : adding
+            ? "Add what you missed"
+            : "Tap to tell";
+
     return (
-      <main className={recording ? "shoji-shell lantern-lit" : "shoji-shell"}>
-        <header className="mast compact">
-          <Logo />
-          <KintsugiStepBar step={2} />
-        </header>
-
-        <section className="shoji-stage centered">
-          <h1 className="stage-heading">
-            {unlocked ? "Part 2 unlocked for Ravi." : "Tell Ravi Part 1"}
-          </h1>
-
-          <KintsugiSeam filled={filled} />
-
-          {unlocked ? (
-            <div className="action-stack">
-              <button className="primary full" type="button" onClick={() => goToStep(3)}>
-                Hear Ravi&apos;s half
-              </button>
-            </div>
-          ) : (
-            <>
-              <div className="record-block">
-                <button
-                  className={recording ? "record live" : "record"}
-                  type="button"
-                  disabled={checking}
-                  aria-label={recording ? "Stop recording" : "Start recording"}
-                  onClick={() => {
-                    if (recording) void finishRecording();
-                    else void startRecording(adding && Boolean(transcriptRef.current));
-                  }}
-                >
-                  <span className="record-core" />
-                </button>
-                <p className="timer" aria-live="polite">
-                  {recording ? (
-                    <>
-                      <span className="rec-dot" />
-                      {formatTime(elapsed)}
-                    </>
-                  ) : checking ? (
-                    sampleMode === "bluff"
-                      ? "Checking bluff…"
-                      : sampleMode === "pass"
-                        ? "Checking sample…"
-                        : "Checking…"
-                  ) : adding ? (
-                    "Add the missing bit"
-                  ) : (
-                    "Tap to tell"
-                  )}
-                </p>
-              </div>
-
-              {message ? <p className="whisper">{message}</p> : null}
-
-              {checkError ? (
-                <div className="error-banner" role="alert">
-                  <p className="notice">{checkError}</p>
-                  <button
-                    className="text-btn"
-                    type="button"
-                    onClick={() => {
-                      setCheckError("");
-                      if (sampleMode) void runSample(sampleMode);
-                    }}
-                  >
-                    Try again
-                  </button>
-                </div>
-              ) : null}
-
-              <div className="quiet-row">
-                <button
-                  className={micBlocked ? "secondary" : "text-btn"}
-                  type="button"
-                  disabled={recording || checking}
-                  onClick={() => void runSample("pass")}
-                >
-                  Use sample telling
-                </button>
-                <button
-                  className="text-btn quiet"
-                  type="button"
-                  disabled={recording || checking}
-                  onClick={() => void runSample("bluff")}
-                >
-                  Test a bluff
-                </button>
-              </div>
-            </>
-          )}
-        </section>
-      </main>
-    );
-  }
-
-  // STEP 3: Hear Ravi behind the shoji screen
-  if (step === 3) {
-    const pct = Math.round(raviProgress * 100);
-    return (
-      <main className="shoji-shell">
-        <header className="mast compact">
-          <Logo />
-          <KintsugiStepBar step={3} />
-        </header>
-
-        <section className="shoji-stage centered">
-          <h1 className="stage-heading">Ravi told Part 2.</h1>
-
-          <ShojiPresence playing={raviPlaying}>
+      <VoiceDial
+        eyebrow="Part 1 · Your half"
+        heading="For Ravi"
+        timeText={formatDialTime(elapsed)}
+        recording={recording}
+        checking={checking}
+        progress={recording ? Math.min(1, elapsed / 60_000) : unlocked ? 1 : 0}
+        liveStream={liveStream}
+        beats={beats}
+        keyGlyph={keyGlyph}
+        keyVariant="dial"
+        keyLabel={keyLabel}
+        keyDisabled={checking}
+        onKeyPress={() => {
+          if (unlocked) {
+            setStep("listen");
+          } else if (recording) {
+            void finishRecording();
+          } else {
+            void startRecording(adding);
+          }
+        }}
+        note={note}
+        footer={
+          <>
             <button
               type="button"
-              className={raviPlaying ? "note-play on" : "note-play"}
-              aria-label={raviPlaying ? "Pause Ravi's voice note" : "Play Ravi's voice note"}
-              onClick={toggleRaviVoice}
+              className="dial-link"
+              disabled={recording || checking}
+              onClick={() => void runSample("pass")}
             >
-              {raviPlaying ? "❚❚" : "▶"}
+              Play sample
             </button>
-            <div className="note-body">
-              <p className="note-speaker">Ravi · Part 2 · 21s</p>
-              <div className="note-bar" aria-hidden="true">
-                <span style={{ width: pct + "%" }} />
-              </div>
-            </div>
-          </ShojiPresence>
-
-          {raviError ? <p className="notice">{raviError}</p> : null}
-
-          <div className="action-stack">
-            <button className="primary full" type="button" onClick={() => goToStep(4)}>
-              What if you stall?
+            <span className="folio-dot" aria-hidden="true">·</span>
+            <button
+              type="button"
+              className="dial-link"
+              disabled={recording || checking}
+              onClick={() => void runSample("bluff")}
+            >
+              Test a bluff
             </button>
-          </div>
-        </section>
-      </main>
+            <span className="folio-dot" aria-hidden="true">·</span>
+            <button
+              type="button"
+              className="dial-link"
+              onClick={() => {
+                if (recording) void finishRecording();
+                setStep("read");
+              }}
+            >
+              Back to page
+            </button>
+          </>
+        }
+      />
     );
   }
 
-  // STEP 4: Shadow-Puppet Shoji Dharna
-  const visibleNotes = notes.filter((n) => n.stage === stage);
-  return (
-    <main className="dharna-shell">
-      <header className="dharna-mast">
-        <KintsugiStepBar step={4} />
-        <h1 className="dharna-title">Part 3 aagipoyindi. Dharna shuru.</h1>
-      </header>
+  // 3. LISTEN STEP (NAGRA/LEICA DIAL IN PLAYBACK MODE — ZERO TEXT SUMMARY)
+  if (step === "listen") {
+    const progress =
+      friendDurationMs > 0 ? Math.min(1, friendTimeMs / friendDurationMs) : 0;
 
-      <DharnaScene stage={stage} placards={placards} />
-
-      <div className="stage-switch" role="group" aria-label="Dharna hour">
-        {([1, 2, 3] as Stage[]).map((value) => (
-          <button
-            key={value}
-            type="button"
-            className={stage === value ? "stage-chip on" : "stage-chip"}
-            aria-pressed={stage === value}
-            onClick={() => {
-              stopAllAudio();
-              setStage(value);
-            }}
-          >
-            {value * 24}h
-          </button>
-        ))}
-      </div>
-
-      {showLockScreen ? (
-        <aside className="lockscreen-peek" aria-label="Lock Screen preview">
-          <div className="lock-top">
-            <span>9:41</span>
-            <span>Day {stage}</span>
-          </div>
-          <div className="lock-pill">
-            <div className="lock-avatar" aria-hidden="true">{stage === 3 ? "!" : "S"}</div>
-            <div className="lock-copy">
-              <p className="lock-title">
-                {stage === 3 ? "Roylott joined Holmes outside your phone" : "Holmes is on dharna · Part 3"}
-              </p>
-              <p className="lock-sub">Ravi is waiting · {stage * 24}h</p>
-            </div>
-          </div>
-        </aside>
-      ) : null}
-
-      <section className="note-list" aria-label="Dharna voice notes">
-        {visibleNotes.map((note) => {
-          const playing = playingId === note.id;
-          const pct = Math.round((dharnaProgress[note.id] ?? 0) * 100);
-          return (
-            <article key={note.id} className="voice-note">
-              <button
-                type="button"
-                className={playing ? "note-play on" : "note-play"}
-                aria-label={playing ? "Pause " + note.speaker : "Play " + note.speaker}
-                onClick={() => toggleDharnaNote(note)}
-              >
-                {playing ? "❚❚" : "▶"}
-              </button>
-              <div className="note-body">
-                <p className="note-speaker">{note.speaker}</p>
-                <p className="note-caption" lang="te">{note.text}</p>
-                <div className="note-bar" aria-hidden="true">
-                  <span style={{ width: pct + "%" }} />
-                </div>
-              </div>
-            </article>
-          );
-        })}
-      </section>
-
-      <FreshLine
-        stage={stage}
-        name="You"
-        part={3}
-        friend="Ravi"
-        onStart={() => {
-          if (dharnaAudioRef.current) {
-            dharnaAudioRef.current.pause();
-            dharnaAudioRef.current = null;
+    return (
+      <VoiceDial
+        eyebrow="Part 2 · Ravi's half"
+        heading="Listen to Ravi"
+        timeText={formatDialTime(friendTimeMs > 0 ? friendTimeMs : friendDurationMs)}
+        progress={progress}
+        keyGlyph={friendEnded ? "arrow" : playingFriend ? "pause" : "play"}
+        keyVariant={friendEnded ? "dial" : "machined"}
+        keyLabel={
+          friendEnded
+            ? "If Ravi stalls 72h"
+            : playingFriend
+              ? "Pause"
+              : "Play Ravi's voice"
+        }
+        onKeyPress={() => {
+          if (friendEnded) {
+            stopFriendAudio();
+            setStep("dharna");
+          } else {
+            toggleFriendAudio();
           }
-          setPlayingId(null);
         }}
+        note={listenError}
+        footer={
+          <>
+            <button
+              type="button"
+              className="dial-link bright"
+              onClick={() => {
+                stopFriendAudio();
+                setStep("dharna");
+              }}
+            >
+              If you stall 72h →
+            </button>
+            <span className="folio-dot" aria-hidden="true">·</span>
+            <button
+              type="button"
+              className="dial-link"
+              onClick={() => {
+                stopFriendAudio();
+                setStep("tell");
+              }}
+            >
+              Back
+            </button>
+          </>
+        }
       />
+    );
+  }
 
-      <button
-        type="button"
-        className="text-btn quiet"
-        aria-expanded={showLockScreen}
-        onClick={() => setShowLockScreen((prev) => !prev)}
-      >
-        {showLockScreen ? "Hide lock screen" : "Lock Screen"}
-      </button>
-
-      {dharnaError ? <p className="notice">{dharnaError}</p> : null}
-
-      <div className="action-stack" style={{ width: "min(100%, 24.5rem)" }}>
-        <Link className="primary full" href="/">
-          Read with a friend
-        </Link>
-      </div>
-    </main>
+  // 4. DHARNA BROADSHEET STEP
+  return (
+    <DharnaBroadsheet
+      stalledName="You"
+      waitingName="Ravi"
+      part={3}
+      initialStage={3}
+      notes={notes}
+      placards={placards}
+      ctaLabel="Read with a friend"
+      ctaHref="/"
+      showWhatsApp={false}
+      footerLink={{ label: "Open Part 1", href: "/" }}
+    />
   );
 }
