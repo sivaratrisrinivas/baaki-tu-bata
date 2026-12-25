@@ -1,6 +1,11 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { CROWD_LAYERS, voiceForSpeaker, type DharnaLine } from "./dharna";
+import {
+  CROWD_LAYERS,
+  publicVoiceForSpeaker,
+  voiceForSpeaker,
+  type DharnaLine,
+} from "./dharna";
 
 type WavPcm = {
   sampleRate: number;
@@ -163,17 +168,68 @@ async function synthOne(text: string, model: string, speaker: string): Promise<B
   return sarvamTts(text, model, speaker, pace);
 }
 
-export async function synthesizeDharnaLine(line: DharnaLine, text: string): Promise<{ bytes: Buffer; contentType: string }> {
-  if (line.speaker === "Crowd") {
-    const layers = await Promise.all(
-      CROWD_LAYERS.map((layer) => synthOne(text, layer.model, layer.speaker)),
+function sameVoice(a: { model: string; speaker: string }, b: { model: string; speaker: string }) {
+  return a.model === b.model && a.speaker === b.speaker;
+}
+
+/**
+ * Synthesize with the configured voice. If a configured override (model or speaker)
+ * fails, retry once with the character's verified public voice.
+ */
+async function synthWithRetry(
+  text: string,
+  speaker: string,
+  configured: { model: string; speaker: string },
+): Promise<Buffer> {
+  try {
+    return await synthOne(text, configured.model, configured.speaker);
+  } catch (err) {
+    const fallback = publicVoiceForSpeaker(speaker);
+    if (sameVoice(configured, fallback)) throw err;
+    console.error(
+      "configured TTS voice failed, retrying public voice",
+      err instanceof Error ? err.message : "error",
     );
-    const mixed = mixCrowd(layers);
-    if (!mixed) throw new Error("crowd mix failed");
-    return { bytes: mixed, contentType: "audio/wav" };
+    return synthOne(text, fallback.model, fallback.speaker);
   }
-  const voice = voiceForSpeaker(line.speaker);
-  const bytes = await synthOne(text, voice.model, voice.speaker);
+}
+
+async function synthCrowd(text: string): Promise<Buffer> {
+  const configuredModel = process.env.SARVAM_TTS_MODEL?.trim();
+  const layers =
+    configuredModel && configuredModel !== "bulbul:v3"
+      ? CROWD_LAYERS.map((layer) => ({ ...layer, model: configuredModel }))
+      : CROWD_LAYERS;
+  const mix = async (use: typeof CROWD_LAYERS) => {
+    const wavs = await Promise.all(use.map((layer) => synthOne(text, layer.model, layer.speaker)));
+    const mixed = mixCrowd(wavs);
+    if (!mixed) throw new Error("crowd mix failed");
+    return mixed;
+  };
+  try {
+    return await mix(layers);
+  } catch (err) {
+    if (layers === CROWD_LAYERS) throw err;
+    console.error(
+      "configured crowd TTS failed, retrying public voices",
+      err instanceof Error ? err.message : "error",
+    );
+    return mix(CROWD_LAYERS);
+  }
+}
+
+export async function synthesizeDharnaLine(line: DharnaLine, text: string): Promise<{ bytes: Buffer; contentType: string }> {
+  return synthesizeForSpeaker(line.speaker, text);
+}
+
+export async function synthesizeForSpeaker(
+  speaker: string,
+  text: string,
+): Promise<{ bytes: Buffer; contentType: string }> {
+  if (speaker === "Crowd") {
+    return { bytes: await synthCrowd(text), contentType: "audio/wav" };
+  }
+  const bytes = await synthWithRetry(text, speaker, voiceForSpeaker(speaker));
   return { bytes, contentType: "audio/wav" };
 }
 

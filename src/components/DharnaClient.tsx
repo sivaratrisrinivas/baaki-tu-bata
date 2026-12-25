@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DharnaScene } from "./DharnaScene";
+import { FreshLine } from "./FreshLine";
 
 type Stage = 1 | 2 | 3;
 
@@ -200,6 +201,12 @@ export function DharnaClient({
           );
         })}
       </section>
+
+      <FreshLine
+        stage={stage}
+        roomId={roomId}
+        onStart={stopCurrent}
+      />
 
       {audioError ? <p className="notice">{audioError}</p> : null}
 

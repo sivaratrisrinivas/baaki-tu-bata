@@ -98,12 +98,14 @@ export function fillFromPublic(view: PublicDharna): DharnaFill {
 
 type Voice = { model: string; speaker: string };
 
+const PUBLIC_MODEL = "bulbul:v4-flash";
+
 const V4: Record<string, Voice> = {
-  Holmes: { model: "bulbul:v4-flash", speaker: "tarun_te_narration" },
-  Watson: { model: "bulbul:v4-flash", speaker: "venkat_te_narration" },
-  "Helen Stoner": { model: "bulbul:v4-flash", speaker: "kavitha_te_conversation" },
+  Holmes: { model: PUBLIC_MODEL, speaker: "tarun_te_narration" },
+  Watson: { model: PUBLIC_MODEL, speaker: "venkat_te_narration" },
+  "Helen Stoner": { model: PUBLIC_MODEL, speaker: "kavitha_te_conversation" },
   "Dr. Roylott": { model: "bulbul:v3", speaker: "varun" },
-  Crowd: { model: "bulbul:v4-flash", speaker: "raviteja_te_narration" },
+  Crowd: { model: PUBLIC_MODEL, speaker: "raviteja_te_narration" },
 };
 
 const V3: Record<string, Voice> = {
@@ -114,14 +116,48 @@ const V3: Record<string, Voice> = {
   Crowd: { model: "bulbul:v3", speaker: "ratan" },
 };
 
+export const DHARNA_SPEAKERS = Object.keys(V4);
+
+function envValue(name: string): string | undefined {
+  const value = process.env[name]?.trim();
+  return value ? value : undefined;
+}
+
+/** Verified public voice for a character. Used as the retry when a configured override fails. */
+export function publicVoiceForSpeaker(speaker: string): Voice {
+  return { ...(V4[speaker] ?? V4.Holmes) };
+}
+
+/**
+ * Voice for a character, with optional server-only overrides:
+ * - SARVAM_TTS_MODEL: model for every character (default bulbul:v4-flash; Dr. Roylott defaults to bulbul:v3).
+ * - SARVAM_TTS_MODEL_ROYLOTT: model for Dr. Roylott only (wins over SARVAM_TTS_MODEL).
+ * - SARVAM_TTS_SPEAKER: speaker for every character (default: the character's verified speaker).
+ */
 export function voiceForSpeaker(speaker: string): Voice {
-  const preferred = process.env.SARVAM_TTS_MODEL;
-  const table = preferred === "bulbul:v3" ? V3 : V4;
-  return table[speaker] ?? table.Holmes;
+  const customModel = envValue("SARVAM_TTS_MODEL");
+  const customSpeaker = envValue("SARVAM_TTS_SPEAKER");
+
+  if (customModel === "bulbul:v3" && !customSpeaker) {
+    const v3 = V3[speaker] ?? V3.Holmes;
+    return { ...v3 };
+  }
+
+  const base = publicVoiceForSpeaker(speaker);
+  if (speaker === "Dr. Roylott") {
+    return {
+      model: envValue("SARVAM_TTS_MODEL_ROYLOTT") || customModel || base.model,
+      speaker: customSpeaker || base.speaker,
+    };
+  }
+  return {
+    model: customModel || base.model,
+    speaker: customSpeaker || base.speaker,
+  };
 }
 
 export const CROWD_LAYERS: { model: string; speaker: string; delayMs: number; pitch: number }[] = [
-  { model: "bulbul:v4-flash", speaker: "raviteja_te_narration", delayMs: 0, pitch: 1 },
-  { model: "bulbul:v4-flash", speaker: "srinath_te_customer", delayMs: 220, pitch: 0.92 },
-  { model: "bulbul:v4-flash", speaker: "pooja_te_conversation", delayMs: 420, pitch: 1.1 },
+  { model: PUBLIC_MODEL, speaker: "raviteja_te_narration", delayMs: 0, pitch: 1 },
+  { model: PUBLIC_MODEL, speaker: "srinath_te_customer", delayMs: 220, pitch: 0.92 },
+  { model: PUBLIC_MODEL, speaker: "pooja_te_conversation", delayMs: 420, pitch: 1.1 },
 ];

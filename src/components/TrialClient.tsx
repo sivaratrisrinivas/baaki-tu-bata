@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ChunkedRecorder, extensionForMime, type AudioChunk } from "@/lib/chunked-recorder";
 import { DharnaScene } from "./DharnaScene";
+import { FreshLine } from "./FreshLine";
 import { Logo } from "./Logo";
 import { InkWaveform, MarginMarks, TornStub } from "./TornPaper";
 import type { DharnaNote } from "./DharnaClient";
@@ -599,6 +600,20 @@ export function TrialClient({
           );
         })}
       </section>
+
+      <FreshLine
+        stage={stage}
+        name="You"
+        part={3}
+        friend="Ravi"
+        onStart={() => {
+          if (dharnaAudioRef.current) {
+            dharnaAudioRef.current.pause();
+            dharnaAudioRef.current = null;
+          }
+          setPlayingId(null);
+        }}
+      />
 
       {dharnaError ? <p className="notice">{dharnaError}</p> : null}
 

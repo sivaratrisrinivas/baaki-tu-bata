@@ -8,10 +8,13 @@ import {
   publicDharnaFromRoom,
   type DharnaFill,
 } from "@/lib/dharna";
-import { fallbackDharnaAudio, synthesizeDharnaLine } from "@/lib/dharna-audio";
+import { fallbackDharnaAudio, synthesizeDharnaLine, synthesizeForSpeaker } from "@/lib/dharna-audio";
+import { MAX_FRESH_CHARS, parseCharacter, parseStage, pickFallbackLine } from "@/lib/dharna-fresh";
 import { getRoom } from "@/lib/supabase";
 
 type CacheEntry = { bytes: Buffer; contentType: string; source: "live" | "fallback"; at: number };
+export const maxDuration = 60;
+
 const cache = new Map<string, CacheEntry>();
 const CACHE_MS = 1000 * 60 * 60 * 6;
 
@@ -94,8 +97,75 @@ async function audioResponse(lineId: string, fill: DharnaFill) {
   }
 }
 
+
+function audioHeaders(bytes: Buffer, contentType: string, source: "live" | "fallback") {
+  return {
+    "Content-Type": contentType,
+    "Content-Length": String(bytes.length),
+    "Cache-Control": source === "live" ? "public, max-age=3600" : "public, max-age=300",
+    "X-Dharna-Audio": source,
+  };
+}
+
+async function freshTextAudio(input: {
+  text: string;
+  character?: unknown;
+  stage?: unknown;
+  fallbackLineId?: unknown;
+}) {
+  const text = input.text
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, MAX_FRESH_CHARS);
+  const stage = parseStage(input.stage);
+  const character = parseCharacter(input.character, stage);
+  const requestedId = cleanFillValue(input.fallbackLineId, "", 4);
+  const fallbackLine = getDharnaLine(requestedId) ?? pickFallbackLine(stage, character);
+
+  if (text) {
+    const key = `fresh|${character}|${text}`;
+    const hit = cache.get(key);
+    if (hit && Date.now() - hit.at < CACHE_MS) {
+      return new NextResponse(new Uint8Array(hit.bytes), {
+        status: 200,
+        headers: audioHeaders(hit.bytes, hit.contentType, hit.source),
+      });
+    }
+    try {
+      const live = await synthesizeForSpeaker(character, text);
+      if (live.bytes.length < 1000) throw new Error("short audio");
+      cache.set(key, { ...live, source: "live", at: Date.now() });
+      return new NextResponse(new Uint8Array(live.bytes), {
+        status: 200,
+        headers: audioHeaders(live.bytes, live.contentType, "live"),
+      });
+    } catch (err) {
+      console.error(
+        "fresh dharna audio failed, using saved clip",
+        err instanceof Error ? err.message : "error",
+      );
+    }
+  }
+
+  const bytes = await fallbackDharnaAudio(fallbackLine.id);
+  return new NextResponse(new Uint8Array(bytes), {
+    status: 200,
+    headers: audioHeaders(bytes, "audio/mpeg", "fallback"),
+  });
+}
+
 export async function GET(request: Request) {
   const url = new URL(request.url);
+  const freshText = url.searchParams.get("text");
+  if (freshText !== null) {
+    return freshTextAudio({
+      text: freshText,
+      character: url.searchParams.get("character") ?? undefined,
+      stage: url.searchParams.get("stage") ?? undefined,
+      fallbackLineId: url.searchParams.get("fallbackLineId") ?? undefined,
+    });
+  }
   const lineId = cleanFillValue(url.searchParams.get("lineId"), "", 4);
   const fill = await resolveFill({
     roomId: url.searchParams.get("roomId") ?? undefined,
@@ -107,11 +177,29 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  let body: { lineId?: unknown; roomId?: unknown; name?: unknown; part?: unknown; friend?: unknown } = {};
+  let body: {
+    lineId?: unknown;
+    roomId?: unknown;
+    name?: unknown;
+    part?: unknown;
+    friend?: unknown;
+    text?: unknown;
+    character?: unknown;
+    stage?: unknown;
+    fallbackLineId?: unknown;
+  } = {};
   try {
     body = (await request.json()) as typeof body;
   } catch {
     return NextResponse.json({ error: "Send JSON with lineId." }, { status: 400 });
+  }
+  if (typeof body.text === "string") {
+    return freshTextAudio({
+      text: body.text,
+      character: body.character,
+      stage: body.stage,
+      fallbackLineId: body.fallbackLineId,
+    });
   }
   const lineId = cleanFillValue(body.lineId, "", 4);
   const fill = await resolveFill(body);
