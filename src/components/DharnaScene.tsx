@@ -1,6 +1,6 @@
 type Stage = 1 | 2 | 3;
 
-function Placard({
+function CardboardPlacard({
   x,
   y,
   w,
@@ -15,14 +15,17 @@ function Placard({
 }) {
   return (
     <g transform={`translate(${x} ${y}) rotate(${rotate})`}>
-      <rect x="0" y="0" width={w} height="34" rx="2" fill="#f6e7c1" stroke="#6b3a28" strokeWidth="1.4" />
-      <rect x="3" y="3" width={w - 6} height="28" rx="1" fill="none" stroke="#c45c3e" strokeWidth="0.8" />
+      {/* Wooden stick */}
+      <line x1={w / 2} y1="30" x2={w / 2} y2="48" stroke="#6b4423" strokeWidth="2.4" strokeLinecap="round" />
+      {/* Cardboard */}
+      <rect x="0" y="0" width={w} height="31" rx="2" fill="#efe0bc" stroke="#5b3a22" strokeWidth="1.3" />
+      <rect x="3" y="3" width={w - 6} height="25" rx="1" fill="none" stroke="#a63429" strokeWidth="0.7" strokeDasharray="3 2" />
       <text
         x={w / 2}
-        y="22"
+        y="20"
         textAnchor="middle"
-        fill="#5c241c"
-        fontSize="11"
+        fill="#2b1812"
+        fontSize="10.5"
         fontFamily="Georgia, serif"
         fontWeight="700"
       >
@@ -32,58 +35,73 @@ function Placard({
   );
 }
 
-function Holmes({ x, y }: { x: number; y: number }) {
+function HolmesInk({ x, y, coldTea }: { x: number; y: number; coldTea: boolean }) {
   return (
     <g transform={`translate(${x} ${y})`} aria-label="Sherlock Holmes">
-      <ellipse cx="28" cy="118" rx="26" ry="6" fill="#000" opacity="0.12" />
-      <path d="M14 70c2-18 8-28 16-30 10-2 18 8 20 28l4 42H10l4-40Z" fill="#2c241f" />
-      <path d="M18 78c8 6 18 6 26 0" fill="none" stroke="#1a1512" strokeWidth="2" />
-      <circle cx="30" cy="32" r="13" fill="#2c241f" />
-      <path d="M12 30c4-12 28-14 36-2 2 3-2 5-6 4-8-2-18-2-26 1-4 1-6-1-4-3Z" fill="#3a2c24" />
-      <path d="M16 28h30" stroke="#2c241f" strokeWidth="3" />
-      <path d="M40 36c8 2 12 8 8 12" fill="none" stroke="#2c241f" strokeWidth="2.2" strokeLinecap="round" />
-      <circle cx="50" cy="50" r="2.2" fill="#7a3b2e" />
-      <path d="M46 78c8 2 12 8 10 14" fill="none" stroke="#2c241f" strokeWidth="3" strokeLinecap="round" />
-      <ellipse cx="58" cy="96" rx="7" ry="5" fill="#f4efe6" stroke="#2c241f" strokeWidth="1.2" />
-      <path d="M54 92c2-4 6-4 8 0" fill="none" stroke="#cbbba6" strokeWidth="1" />
+      <ellipse cx="28" cy="112" rx="24" ry="5" fill="#1c1917" opacity="0.12" />
+      {/* Coat & seated ink silhouette */}
+      <path d="M14 66c2-18 8-26 16-28 10-2 17 8 19 26l4 42H10l4-40Z" fill="#1c1917" />
+      <path d="M18 74c8 5 17 5 24 0" fill="none" stroke="#f7f3ea" strokeWidth="1.1" opacity="0.35" />
+      <circle cx="30" cy="30" r="12" fill="#1c1917" />
+      {/* Deerstalker */}
+      <path d="M13 28c4-11 26-13 34-2 2 3-2 5-6 4-8-2-17-2-24 1-4 1-6-1-4-3Z" fill="#2c241f" />
+      <path d="M16 26h28" stroke="#1c1917" strokeWidth="2.8" />
+      {/* Pipe */}
+      <path d="M39 34c8 2 11 7 8 11" fill="none" stroke="#1c1917" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="48" cy="46" r="2.1" fill="#a63429" />
+      {/* Cold teacup beside him */}
+      <ellipse cx="58" cy="102" rx="7" ry="4.5" fill="#f7f3ea" stroke="#1c1917" strokeWidth="1.3" />
+      <path d="M65 101c3 0 3 4 0 4" fill="none" stroke="#1c1917" strokeWidth="1.2" />
+      {coldTea ? (
+        <path
+          d="M55 94c1-3 3-3 4-6 M60 95c1-2 2-3 3-5"
+          fill="none"
+          stroke="#9c8d7a"
+          strokeWidth="1"
+          strokeDasharray="2 3"
+        />
+      ) : null}
     </g>
   );
 }
 
-function Watson({ x, y }: { x: number; y: number }) {
+function WatsonInk({ x, y }: { x: number; y: number }) {
   return (
     <g transform={`translate(${x} ${y})`} aria-label="Dr Watson">
-      <ellipse cx="26" cy="116" rx="24" ry="6" fill="#000" opacity="0.12" />
-      <path d="M12 68c3-16 8-24 15-25 9-1 16 8 18 26l3 40H9l3-41Z" fill="#3d342c" />
-      <circle cx="27" cy="34" r="12" fill="#3d342c" />
-      <path d="M16 28c6-8 18-8 24 0" fill="#2a211c" />
-      <rect x="40" y="78" width="18" height="14" rx="2" fill="#6b3a28" stroke="#2c241f" strokeWidth="1.2" />
-      <path d="M45 78v-4h8v4" fill="none" stroke="#2c241f" strokeWidth="1.2" />
+      <ellipse cx="26" cy="112" rx="22" ry="5" fill="#1c1917" opacity="0.12" />
+      <path d="M12 64c3-16 8-24 15-25 9-1 15 8 17 25l3 42H9l3-42Z" fill="#322a24" />
+      <circle cx="27" cy="32" r="11.5" fill="#322a24" />
+      <path d="M16 26c6-8 17-8 23 0" fill="#1c1917" />
+      {/* Medical bag */}
+      <rect x="40" y="76" width="18" height="14" rx="2" fill="#8b5e34" stroke="#1c1917" strokeWidth="1.2" />
+      <path d="M45 76v-4h8v4" fill="none" stroke="#1c1917" strokeWidth="1.2" />
     </g>
   );
 }
 
-function Helen({ x, y }: { x: number; y: number }) {
+function HelenInk({ x, y }: { x: number; y: number }) {
   return (
     <g transform={`translate(${x} ${y})`} aria-label="Helen Stoner">
-      <ellipse cx="24" cy="116" rx="22" ry="6" fill="#000" opacity="0.12" />
-      <path d="M10 72c4-14 8-22 15-22 8 0 14 8 16 22l6 38H6l4-38Z" fill="#4a3830" />
-      <circle cx="25" cy="36" r="11" fill="#4a3830" />
-      <path d="M12 34c2-16 24-18 28-2 1 8-2 16-6 18-2-8-4-12-8-12s-7 5-8 12c-5-3-7-9-6-16Z" fill="#2c241f" opacity="0.9" />
-      <path d="M14 48c6 10 16 10 22 0" fill="#2c241f" opacity="0.35" />
+      <ellipse cx="24" cy="112" rx="20" ry="5" fill="#1c1917" opacity="0.12" />
+      <path d="M10 68c4-14 8-22 15-22 8 0 13 8 15 22l6 38H6l4-38Z" fill="#46362e" />
+      <circle cx="25" cy="34" r="10.5" fill="#46362e" />
+      <path d="M12 32c2-15 23-17 27-2 1 8-2 15-6 17-2-8-4-11-8-11s-7 4-8 11c-5-3-7-9-5-15Z" fill="#1c1917" opacity="0.9" />
     </g>
   );
 }
 
-function Roylott({ x, y }: { x: number; y: number }) {
+function RoylottChairInk({ x, y }: { x: number; y: number }) {
   return (
     <g transform={`translate(${x} ${y})`} aria-label="Dr Roylott">
-      <ellipse cx="34" cy="124" rx="32" ry="7" fill="#000" opacity="0.14" />
-      <path d="M10 74c4-22 12-34 24-34 14 0 22 14 26 34l6 44H6l4-44Z" fill="#241c18" />
-      <circle cx="34" cy="32" r="15" fill="#241c18" />
-      <path d="M18 24c8-6 24-6 32 2" stroke="#1a1512" strokeWidth="4" />
-      <path d="M58 58c10 8 8 28-2 40" fill="none" stroke="#5c4e43" strokeWidth="3.2" strokeLinecap="round" />
-      <path d="M52 96c6 2 10-2 12-8" fill="none" stroke="#5c4e43" strokeWidth="3.2" strokeLinecap="round" />
+      <ellipse cx="34" cy="118" rx="30" ry="6" fill="#1c1917" opacity="0.14" />
+      {/* Wooden chair dragged out of the book gutter */}
+      <path d="M8 70 L8 116 M50 86 L50 116 M8 86 L52 86" stroke="#6b4423" strokeWidth="3" strokeLinecap="round" />
+      <path d="M12 72c4-22 12-34 24-34 13 0 21 13 24 34l5 40H8l4-40Z" fill="#1c1917" />
+      <circle cx="34" cy="30" r="14" fill="#1c1917" />
+      <path d="M19 22c8-5 22-5 30 2" stroke="#0d0b0a" strokeWidth="3.5" />
+      {/* Bent fireplace poker */}
+      <path d="M56 54c10 8 8 26-2 38" fill="none" stroke="#5c5147" strokeWidth="3.2" strokeLinecap="round" />
+      <path d="M50 90c6 2 10-2 12-8" fill="none" stroke="#5c5147" strokeWidth="3.2" strokeLinecap="round" />
     </g>
   );
 }
@@ -102,45 +120,78 @@ export function DharnaScene({
 
   return (
     <svg
-      className="dharna-scene"
-      viewBox="0 0 390 280"
+      className="dharna-scene living-margin-scene"
+      viewBox="0 0 390 296"
       role="img"
-      aria-label={`Dharna stage ${stage}`}
+      aria-label={`Living margin dharna stage ${stage}`}
     >
-      <rect width="390" height="280" fill="#e7c98a" />
-      <path d="M0 168h390v112H0Z" fill="#d7b56e" />
-      <path d="M28 78 L195 28 L362 78 L340 92 L195 50 L50 92 Z" fill="#c4533a" />
-      <path d="M50 92 L195 50 L340 92 L340 176 L50 176 Z" fill="#f3e0b5" />
-      <path d="M50 92 L195 50 L340 92" fill="none" stroke="#8d3b2c" strokeWidth="2" />
-      <path d="M70 176 V210 M320 176 V210" stroke="#6b3a28" strokeWidth="3" />
-      <ellipse cx="196" cy="214" rx="120" ry="16" fill="#c9a15a" />
-      <rect x="78" y="196" width="230" height="22" rx="8" fill="#efe2c4" stroke="#8d6a3a" strokeWidth="1.2" />
+      {/* Paperback page background */}
+      <rect width="390" height="296" fill="#f7f3ea" />
 
-      <g transform="translate(18 150)">
-        <circle cx="10" cy="10" r="7" fill="#e07a2f" />
-        <circle cx="22" cy="16" r="6" fill="#d4a017" />
-        <circle cx="8" cy="22" r="5" fill="#c4533a" />
-      </g>
-      <g transform="translate(348 156)">
-        <circle cx="10" cy="10" r="7" fill="#e07a2f" />
-        <circle cx="20" cy="18" r="5.5" fill="#d4a017" />
+      {/* Book gutter shadow on left */}
+      <rect x="0" y="0" width="16" height="296" fill="#e6dac4" opacity="0.55" />
+      {/* Vertical margin rule */}
+      <line x1="28" y1="0" x2="28" y2="296" stroke="#a63429" strokeWidth="0.9" opacity="0.35" />
+
+      {/* Faint serif book lines fading into the torn margin */}
+      <g fill="#5c5147" opacity="0.28" fontFamily="Georgia, serif" fontSize="9.5">
+        <text x="42" y="24">“It is not cold which makes me shiver,” said the woman in a low</text>
+        <text x="42" y="40">voice, changing her seat as requested. “It is fear, Mr. Holmes.</text>
+        <text x="42" y="56">It is terror.” She raised her veil as she spoke, and we could see</text>
+        <text x="42" y="72">that she was indeed in a pitiable state of agitation…</text>
       </g>
 
-      <g transform="translate(332 188)">
-        <path d="M0 18 L18 8 L18 28 Z" fill="#2c241f" />
-        <rect x="16" y="6" width="10" height="24" rx="2" fill="#3d342c" />
-        <path d="M28 10c8 4 8 16 0 20" fill="none" stroke="#2c241f" strokeWidth="1.6" />
-      </g>
+      {/* Jagged torn paperback bottom edge */}
+      <path
+        d="M0 90 L18 85 L34 94 L52 84 L71 93 L90 86 L109 95 L128 85 L147 93 L166 84 L186 94 L205 86 L225 94 L244 85 L264 93 L283 84 L303 94 L322 86 L341 93 L360 85 L376 92 L390 88 L390 296 L0 296 Z"
+        fill="#ede3cf"
+      />
+      <path
+        d="M0 90 L18 85 L34 94 L52 84 L71 93 L90 86 L109 95 L128 85 L147 93 L166 84 L186 94 L205 86 L225 94 L244 85 L264 93 L283 84 L303 94 L322 86 L341 93 L360 85 L376 92 L390 88"
+        fill="none"
+        stroke="#c6b599"
+        strokeWidth="1.2"
+      />
 
-      <Holmes x={showWatson ? 46 : 150} y={78} />
-      {showWatson ? <Watson x={128} y={82} /> : null}
-      {showHelen ? <Helen x={206} y={82} /> : null}
-      {showVillain ? <Roylott x={268} y={70} /> : null}
+      {/* Marigold garland draped along the torn paper edge at 48h+ */}
+      {stage >= 2 ? (
+        <g opacity="0.92">
+          <path d="M18 92 Q105 114 195 96 Q285 114 372 90" fill="none" stroke="#8b5e34" strokeWidth="1.1" />
+          {[36, 68, 102, 138, 174, 212, 248, 286, 322, 354].map((cx, i) => (
+            <circle
+              key={cx}
+              cx={cx}
+              cy={i % 2 === 0 ? 100 : 105}
+              r={i % 3 === 0 ? 5.2 : 4.2}
+              fill={i % 2 === 0 ? "#df7a26" : "#d9a21b"}
+            />
+          ))}
+        </g>
+      ) : null}
 
-      {shown[0] ? <Placard x={18} y={214} w={168} rotate={-4} text={shown[0]} /> : null}
-      {shown[1] ? <Placard x={196} y={210} w={176} rotate={3} text={shown[1]} /> : null}
-      {shown[2] ? <Placard x={28} y={246} w={160} rotate={2} text={shown[2]} /> : null}
-      {shown[3] ? <Placard x={198} y={246} w={168} rotate={-3} text={shown[3]} /> : null}
+      {/* Dharna mat along the margin */}
+      <rect x="34" y="198" width="322" height="16" rx="6" fill="#dfd0b2" stroke="#9e8762" strokeWidth="1" />
+
+      {/* Megaphone at 72h */}
+      {showVillain ? (
+        <g transform="translate(340 166)">
+          <path d="M0 14 L16 6 L16 22 Z" fill="#1c1917" />
+          <rect x="15" y="5" width="9" height="18" rx="2" fill="#a63429" />
+          <path d="M27 7c6 3 6 12 0 15" fill="none" stroke="#a63429" strokeWidth="1.5" />
+        </g>
+      ) : null}
+
+      {/* Characters climbing out of the margin */}
+      <HolmesInk x={showWatson ? 36 : 152} y={96} coldTea />
+      {showWatson ? <WatsonInk x={118} y={98} /> : null}
+      {showHelen ? <HelenInk x={196} y={98} /> : null}
+      {showVillain ? <RoylottChairInk x={262} y={88} /> : null}
+
+      {/* Hand-lettered cardboard placards */}
+      {shown[0] ? <CardboardPlacard x={16} y={214} w={170} rotate={-3} text={shown[0]} /> : null}
+      {shown[1] ? <CardboardPlacard x={198} y={210} w={176} rotate={2.5} text={shown[1]} /> : null}
+      {shown[2] ? <CardboardPlacard x={24} y={252} w={162} rotate={1.8} text={shown[2]} /> : null}
+      {shown[3] ? <CardboardPlacard x={198} y={252} w={172} rotate={-2.5} text={shown[3]} /> : null}
     </svg>
   );
 }

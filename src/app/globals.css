@@ -1,13 +1,14 @@
 @import "tailwindcss";
 
 :root {
-  --paper: #f3eadb;
-  --paper-deep: #e7dccb;
-  --ink: #2a211c;
-  --ink-soft: #5c4e43;
-  --rule: #d9cbb8;
-  --oxblood: #7a3b2e;
-  --circle: #cbbba6;
+  --paper: #f7f3ea;
+  --paper-deep: #ede4d2;
+  --ink: #1c1917;
+  --ink-soft: #5c5147;
+  --rule: #dcd0bc;
+  --oxblood: #a63429;
+  --circle: #cbbca3;
+  --brass: #8b5e34;
   --background: var(--paper);
   --foreground: var(--ink);
 }
@@ -678,3 +679,314 @@ a { color: inherit; }
   width: 100%;
   margin: 8px 0;
 }
+
+/* Tactile paperback grain */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+main {
+  position: relative;
+  z-index: 1;
+}
+
+.reader {
+  background: linear-gradient(90deg, rgba(139, 94, 52, 0.08) 0%, rgba(247, 243, 234, 0) 22px);
+}
+
+/* Spine tear cover */
+.spine-stage {
+  position: relative;
+  width: 100%;
+  min-height: 164px;
+  display: grid;
+  grid-template-columns: 1fr 18px 1fr;
+  align-items: stretch;
+  margin: 6px 0 8px;
+  cursor: grab;
+  user-select: none;
+  touch-action: pan-y;
+}
+
+.spine-stage:active {
+  cursor: grabbing;
+}
+
+.book-half {
+  background: #fbf7ef;
+  border: 1.2px solid #d7c7ad;
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 420ms ease;
+  box-shadow: 0 6px 16px rgba(28, 25, 23, 0.06);
+}
+
+.book-left {
+  border-right: 0;
+  border-radius: 10px 0 0 10px;
+}
+
+.book-right {
+  border-left: 0;
+  border-radius: 0 10px 10px 0;
+}
+
+.book-half-kicker {
+  margin: 0;
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--brass);
+}
+
+.book-half-title {
+  margin: 8px 0;
+  font-family: var(--font-literata), Literata, serif;
+  font-size: 1.16rem;
+  font-weight: 560;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.book-half-owner {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--oxblood);
+  font-weight: 500;
+}
+
+.spine-perf {
+  width: 18px;
+  height: 100%;
+  display: block;
+}
+
+/* Jagged torn-paper stub for missing halves */
+.torn-stub {
+  width: 100%;
+  margin: 22px 0 6px;
+  overflow: hidden;
+}
+
+.torn-stub-edge {
+  width: 100%;
+  height: 16px;
+  display: block;
+}
+
+.torn-stub-body {
+  background: #ebe1ce;
+  padding: 12px 16px 14px;
+  border-bottom: 1px solid #d5c5a9;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.torn-stub-label {
+  font-family: var(--font-source-sans), "Source Sans 3", sans-serif;
+  font-size: 0.78rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--oxblood);
+}
+
+.torn-stub-sub {
+  font-family: var(--font-source-sans), "Source Sans 3", sans-serif;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+  line-height: 1.45;
+}
+
+/* Warm ink waveform bridging the ripped edge */
+.ink-wave-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 10px;
+}
+
+.ink-wave-rip {
+  width: 100%;
+  height: 12px;
+  display: block;
+}
+
+.ink-wave {
+  width: 100%;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.ink-bar {
+  width: 3px;
+  border-radius: 99px;
+  background: #cbbca3;
+  transition: background 180ms ease, transform 180ms ease;
+}
+
+.ink-bar.lit {
+  background: var(--oxblood);
+}
+
+.ink-wave.playing .ink-bar.lit {
+  animation: inkPulse 760ms ease-in-out infinite alternate;
+}
+
+@keyframes inkPulse {
+  from { transform: scaleY(0.7); }
+  to { transform: scaleY(1.18); }
+}
+
+/* Fine ink/brass margin marks on telling */
+.margin-marks {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 0;
+  margin: 18px 0 0;
+}
+
+.margin-mark {
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+}
+
+.margin-pin {
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid var(--brass);
+  transform: rotate(45deg);
+  background: transparent;
+  transition: background 240ms ease, border-color 240ms ease, transform 240ms ease;
+}
+
+.margin-mark.on .margin-pin {
+  background: var(--oxblood);
+  border-color: var(--oxblood);
+  transform: rotate(45deg) scale(1.15);
+}
+
+/* Living Margin Dharna & Lock Screen preview */
+.living-margin-scene {
+  border-color: #d6c5a7;
+  box-shadow: 0 10px 26px rgba(28, 25, 23, 0.08);
+}
+
+.dharna-meta-row {
+  width: min(100%, 26rem);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.dharna-meta-row .dharna-time {
+  margin: 0;
+}
+
+.lock-toggle {
+  padding: 4px 6px;
+  font-size: 0.82rem;
+}
+
+.lockscreen-peek {
+  width: min(100%, 26rem);
+  margin-top: 10px;
+  padding: 12px 14px 14px;
+  border-radius: 22px;
+  background: rgba(28, 25, 23, 0.92);
+  color: #f7f3ea;
+  box-shadow: 0 14px 30px rgba(28, 25, 23, 0.22);
+}
+
+.lock-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: rgba(247, 243, 234, 0.7);
+  margin-bottom: 8px;
+}
+
+.lock-time {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.lock-badge {
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.lock-pill {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.lock-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--oxblood);
+  color: #f7f3ea;
+  font-family: var(--font-literata), Literata, serif;
+  font-weight: 600;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+
+.lock-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.lock-title {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.lock-sub {
+  margin: 2px 0 0;
+  font-size: 0.76rem;
+  color: rgba(247, 243, 234, 0.72);
+}
+
+.lock-dots {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.lock-dots i {
+  width: 3px;
+  height: 12px;
+  border-radius: 99px;
+  background: #e2955a;
+  display: block;
+}
+
+.lock-dots i:nth-child(2) { height: 18px; }
+.lock-dots i:nth-child(3) { height: 9px; }

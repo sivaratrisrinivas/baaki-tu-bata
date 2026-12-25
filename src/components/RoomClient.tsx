@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChunkedRecorder, extensionForMime } from "@/lib/chunked-recorder";
 import type { RoomClientState } from "@/lib/room-view";
 import { Logo } from "./Logo";
+import { InkWaveform, MarginMarks, TornStub } from "./TornPaper";
 
 type BeatResult = { id: string; probability: number; passed: boolean };
 
@@ -340,6 +341,12 @@ export function RoomClient({
           {state.part.paragraphs.map((p, i) => (
             <p key={i}>{p}</p>
           ))}
+          {state.part.number < state.totalParts ? (
+            <TornStub
+              label={`Part ${state.part.number + 1} · Torn out for ${state.friendName}`}
+              sublabel={`Only ${state.friendName} has these pages. Tell Part ${state.part.number} to unlock them.`}
+            />
+          ) : null}
         </article>
         {error ? <p className="notice center-notice">{error}</p> : null}
         <div className="dock">
@@ -382,6 +389,7 @@ export function RoomClient({
 
           {audioSrc ? (
             <div className="audio-card">
+              <InkWaveform playing={false} progress={0.45} />
               <audio className="audio-player" controls playsInline preload="metadata" src={audioSrc} />
             </div>
           ) : (
@@ -427,11 +435,7 @@ export function RoomClient({
           Tell {state.friendName} Part {state.currentPart}
         </p>
 
-        <ul className="circles" aria-label={`${filled} of 5 story beats told`}>
-          {[0, 1, 2, 3, 4].map((i) => (
-            <li key={i} className={i < filled ? "circle on" : "circle"} />
-          ))}
-        </ul>
+        <MarginMarks filled={[0, 1, 2, 3, 4].map((i) => i < filled)} />
 
         <section className="stage">
           {!unlocked ? (
@@ -575,6 +579,11 @@ export function RoomClient({
             </button>
           </div>
         ) : null}
+
+        <TornStub
+          label={`Part ${state.currentPart} · With ${state.friendName}`}
+          sublabel="Your next pages stay torn out until their voice note arrives."
+        />
 
         <Link className="secondary action-link" href={`/dharna/${encodeURIComponent(state.id)}`}>
           Dharna bitha do

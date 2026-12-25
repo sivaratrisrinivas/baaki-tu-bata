@@ -34,6 +34,7 @@ export function DharnaClient({
   placards: string[];
 }) {
   const [stage, setStage] = useState<Stage>(initialStage);
+  const [showLockScreen, setShowLockScreen] = useState(false);
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [progress, setProgress] = useState<Record<string, number>>({});
   const [audioError, setAudioError] = useState("");
@@ -46,7 +47,6 @@ export function DharnaClient({
   }, []);
 
   const visible = notes.filter((note) => note.stage === stage);
-  const stagePlacards = placards;
 
   function stopCurrent() {
     if (audioRef.current) {
@@ -73,7 +73,6 @@ export function DharnaClient({
       const blob = await res.blob();
       audio = new Audio(URL.createObjectURL(blob));
     } catch {
-      // Automatic fallback to pre-generated Bulbul audio clip so demo never crashes
       audio = new Audio(`/audio/dharna/${encodeURIComponent(note.id)}.mp3`);
     }
     audioRef.current = audio;
@@ -103,18 +102,16 @@ export function DharnaClient({
       : `${window.location.origin}/dharna/${roomId}`;
   const waHref = `https://wa.me/?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`;
 
-  const days = stage;
-
   return (
     <main className="dharna-shell">
       <header className="dharna-mast">
-        <p className="dharna-kicker">Dharna · Day {days}</p>
+        <p className="dharna-kicker">Living Margin · Dharna Day {stage}</p>
         <h1 className="dharna-title">
           {finished ? "The book is finished." : `${stalledName}, Part ${part} aagipoyindi.`}
         </h1>
       </header>
 
-      <DharnaScene stage={stage} placards={stagePlacards} />
+      <DharnaScene stage={stage} placards={placards} />
 
       <div className="stage-switch" role="group" aria-label="Fast-forward stage">
         <span className="stage-switch-label">Fast-forward</span>
@@ -133,12 +130,50 @@ export function DharnaClient({
           </button>
         ))}
       </div>
-      <p className="dharna-time">
-        {stalledHours < 1
-          ? "Just now"
-          : `Waiting ${Math.floor(stalledHours)}h`}
-        {stage !== initialStage ? " · preview" : ""}
-      </p>
+
+      <div className="dharna-meta-row">
+        <p className="dharna-time">
+          {stalledHours < 1 ? "Just now" : `Waiting ${Math.floor(stalledHours)}h`}
+          {stage !== initialStage ? " · preview" : ""}
+        </p>
+        <button
+          type="button"
+          className="text-btn quiet lock-toggle"
+          aria-expanded={showLockScreen}
+          onClick={() => setShowLockScreen((prev) => !prev)}
+        >
+          {showLockScreen ? "Hide lock screen" : "Lock Screen preview"}
+        </button>
+      </div>
+
+      {showLockScreen ? (
+        <aside className="lockscreen-peek" aria-label="Lock Screen Live Activity preview">
+          <div className="lock-top">
+            <span className="lock-time">9:41</span>
+            <span className="lock-badge">Live Activity · Day {stage}</span>
+          </div>
+          <div className="lock-pill">
+            <div className="lock-avatar" aria-hidden="true">
+              {stage === 3 ? "!" : "S"}
+            </div>
+            <div className="lock-copy">
+              <p className="lock-title">
+                {stage === 3
+                  ? `Dr. Roylott joined Holmes outside ${stalledName}'s phone`
+                  : `Holmes is on dharna · Part ${part} stalled`}
+              </p>
+              <p className="lock-sub">
+                {waitingName} is waiting on the other half · {stage * 24}h
+              </p>
+            </div>
+            <span className="lock-dots" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+          </div>
+        </aside>
+      ) : null}
 
       <section className="note-list" aria-label="Voice notes">
         {visible.map((note) => {

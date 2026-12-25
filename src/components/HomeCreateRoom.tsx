@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Logo } from "./Logo";
+import { SpineTearCover } from "./TornPaper";
 
 type CreatedRoom = {
   id: string;
@@ -18,6 +19,7 @@ export function HomeCreateRoom() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [created, setCreated] = useState<CreatedRoom | null>(null);
+  const [torn, setTorn] = useState(false);
   const [copied, setCopied] = useState(false);
 
   async function handleSubmit(event: React.FormEvent) {
@@ -41,6 +43,7 @@ export function HomeCreateRoom() {
         setError(data.error || "Could not start the room. Try again.");
         return;
       }
+      setTorn(false);
       setCreated(data);
     } catch {
       setError("Could not reach the server. Check your connection.");
@@ -72,18 +75,28 @@ export function HomeCreateRoom() {
 
     return (
       <main className="home-shell">
-        <header className="mast">
+        <header className="mast compact">
           <Logo />
           <p className="tagline">One book, two friends, half each.</p>
         </header>
 
         <section className="card-stage">
-          <p className="part-label">Table ready</p>
+          <p className="part-label">{torn ? "Book split in half" : "Tap or drag the spine"}</p>
           <h1 className="stage-heading">
             {created.readerAName} &amp; {created.readerBName}
           </h1>
+
+          <SpineTearCover
+            leftName={created.readerAName}
+            rightName={created.readerBName}
+            torn={torn}
+            onTear={() => setTorn(true)}
+          />
+
           <p className="stage-copy">
-            Send {created.readerBName} their private link, then open Part 1. Each link only opens one half of the book.
+            {torn
+              ? `Send ${created.readerBName} their torn half on WhatsApp, then open Part 1.`
+              : `Tear the paperback down the spine so each link opens only one half.`}
           </p>
 
           <div className="action-stack">
@@ -97,7 +110,7 @@ export function HomeCreateRoom() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              Send to {created.readerBName} on WhatsApp
+              Send {created.readerBName}&apos;s half on WhatsApp
             </a>
 
             <button className="text-btn" type="button" onClick={() => void copyFriendLink()}>
@@ -160,7 +173,7 @@ export function HomeCreateRoom() {
           {error ? <p className="notice">{error}</p> : null}
 
           <button className="primary full" type="submit" disabled={busy}>
-            {busy ? "Setting the table…" : "Start reading together"}
+            {busy ? "Splitting the paperback…" : "Tear book with a friend"}
           </button>
 
           <Link className="secondary action-link" href="/trial">

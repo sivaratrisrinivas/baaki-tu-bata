@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChunkedRecorder, extensionForMime, type AudioChunk } from "@/lib/chunked-recorder";
 import { DharnaScene } from "./DharnaScene";
 import { Logo } from "./Logo";
+import { InkWaveform, MarginMarks, TornStub } from "./TornPaper";
 import type { DharnaNote } from "./DharnaClient";
 
 type Step = 1 | 2 | 3 | 4;
@@ -66,6 +67,7 @@ export function TrialClient({
 
   // Step 4: Dharna
   const [stage, setStage] = useState<Stage>(1);
+  const [showLockScreen, setShowLockScreen] = useState(false);
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [dharnaProgress, setDharnaProgress] = useState<Record<string, number>>({});
   const [dharnaError, setDharnaError] = useState("");
@@ -321,9 +323,10 @@ export function TrialClient({
           {excerpt.map((p, i) => (
             <p key={i}>{p}</p>
           ))}
-          <div className="locked-strip">
-            <span>Part 2 is locked behind Ravi&apos;s voice. Tell Part 1 to unlock it.</span>
-          </div>
+          <TornStub
+            label="Part 2 · Torn out for Ravi"
+            sublabel="Only Ravi has these pages. Tell Part 1 to hear his voice."
+          />
         </article>
 
         <div className="dock">
@@ -347,11 +350,7 @@ export function TrialClient({
 
         <p className="part-label teller-part">Step 2 of 4 · Tell Part 1 aloud</p>
 
-        <ul className="circles" aria-label="Story beats covered">
-          {filled.map((on, i) => (
-            <li key={i} className={on ? "circle on" : "circle"} />
-          ))}
-        </ul>
+        <MarginMarks filled={filled} />
 
         <section className="stage">
           {unlocked ? (
@@ -466,6 +465,8 @@ export function TrialClient({
             No written summary. The only way to know Part 2 is Ravi&apos;s voice note.
           </p>
 
+          <InkWaveform playing={raviPlaying} progress={raviProgress} />
+
           <div className="voice-note friend-note-card">
             <button
               type="button"
@@ -508,7 +509,7 @@ export function TrialClient({
     <main className="dharna-shell">
       <header className="dharna-mast">
         {stepBar}
-        <p className="dharna-kicker">Step 4 of 4 · Dharna · Day {stage}</p>
+        <p className="dharna-kicker">Step 4 of 4 · Living Margin · Day {stage}</p>
         <h1 className="dharna-title">Part 3 aagipoyindi. Characters are on dharna.</h1>
       </header>
 
@@ -531,6 +532,45 @@ export function TrialClient({
           </button>
         ))}
       </div>
+
+      <div className="dharna-meta-row">
+        <p className="dharna-time">Characters climbed out of Part 3&apos;s margin</p>
+        <button
+          type="button"
+          className="text-btn quiet lock-toggle"
+          aria-expanded={showLockScreen}
+          onClick={() => setShowLockScreen((prev) => !prev)}
+        >
+          {showLockScreen ? "Hide lock screen" : "Lock Screen preview"}
+        </button>
+      </div>
+
+      {showLockScreen ? (
+        <aside className="lockscreen-peek" aria-label="Lock Screen Live Activity preview">
+          <div className="lock-top">
+            <span className="lock-time">9:41</span>
+            <span className="lock-badge">Live Activity · Day {stage}</span>
+          </div>
+          <div className="lock-pill">
+            <div className="lock-avatar" aria-hidden="true">
+              {stage === 3 ? "!" : "S"}
+            </div>
+            <div className="lock-copy">
+              <p className="lock-title">
+                {stage === 3
+                  ? "Dr. Roylott joined Holmes outside your phone"
+                  : "Holmes is on dharna · Part 3 stalled"}
+              </p>
+              <p className="lock-sub">Ravi is waiting on the other half · {stage * 24}h</p>
+            </div>
+            <span className="lock-dots" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+          </div>
+        </aside>
+      ) : null}
 
       <section className="note-list" aria-label="Dharna voice notes">
         {visibleNotes.map((note) => {
