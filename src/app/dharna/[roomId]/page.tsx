@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DharnaBroadsheet } from "@/components/DharnaBroadsheet";
 import {
-  DHARNA_PLACARDS,
   fillFromPublic,
   fillLine,
   getLinesForPart,
@@ -22,7 +21,9 @@ async function loadView(roomId: string) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { roomId } = await params;
   const view = await loadView(roomId).catch(() => null);
-  const title = view ? `${view.stalledName}, Part ${view.part} is waiting` : "Odyssey Dharna · Baaki Tu Bata";
+  const title = view
+    ? `${view.stalledName}, Part ${view.part} is waiting`
+    : "Odyssey Dharna · Baaki Tu Bata";
   const description = view
     ? `The Odyssey characters are on dharna until ${view.stalledName} reads Part ${view.part}.`
     : "One book, two friends, half each.";
@@ -30,7 +31,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     metadataBase: new URL("https://baaki-tu-bata.vercel.app"),
     title,
     description,
-    openGraph: { title, description, url: "/dharna/" + roomId, siteName: "Baaki Tu Bata", type: "website" },
+    openGraph: {
+      title,
+      description,
+      url: "/dharna/" + roomId,
+      siteName: "Baaki Tu Bata",
+      type: "website",
+    },
     twitter: { card: "summary_large_image", title, description },
   };
 }
@@ -38,7 +45,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 async function DharnaContent({ params }: Props) {
   const { roomId } = await params;
 
-  // Support /dharna/demo for quick preview without a live room
   if (roomId === "demo") {
     const fill = { name: "Srinivas", part: "4", friend: "Ananya" };
     const notes = getLinesForPart(4).map((l) => ({
@@ -47,7 +53,6 @@ async function DharnaContent({ params }: Props) {
       speaker: l.speaker,
       text: fillLine(l.text, fill),
     }));
-    const placards = DHARNA_PLACARDS.map((p) => fillLine(p, fill));
     return (
       <DharnaBroadsheet
         stalledName={fill.name}
@@ -55,7 +60,6 @@ async function DharnaContent({ params }: Props) {
         part={4}
         initialStage={2}
         notes={notes}
-        placards={placards}
         availableCast={["Cyclops", "Circe", "Argos"]}
         footerLink={{ label: "Try the 90s demo", href: "/trial" }}
       />
@@ -65,11 +69,16 @@ async function DharnaContent({ params }: Props) {
   const view = await loadView(roomId).catch(() => null);
   if (!view) {
     return (
-      <div className="btb-shell" style={{ justifyContent: "center", gap: 18 }}>
-        <h1 className="btb-heading">Room not found.</h1>
-        <Link href="/" className="btb-btn-primary">
-          Back home
-        </Link>
+      <div className="lp-desk">
+        <main
+          className="lp-page"
+          style={{ justifyContent: "center", gap: 18 }}
+        >
+          <h1 className="lp-heading">Room not found.</h1>
+          <Link href="/" className="lp-btn-vermilion">
+            Back to the cover
+          </Link>
+        </main>
       </div>
     );
   }
@@ -81,7 +90,6 @@ async function DharnaContent({ params }: Props) {
     speaker: l.speaker,
     text: fillLine(l.text, fill),
   }));
-  const placards = DHARNA_PLACARDS.map((p) => fillLine(p, fill));
 
   return (
     <DharnaBroadsheet
@@ -91,7 +99,6 @@ async function DharnaContent({ params }: Props) {
       part={view.part}
       initialStage={view.stage}
       notes={notes}
-      placards={placards}
       availableCast={view.availableCast}
       footerLink={{ label: "Start your own half-book", href: "/" }}
     />
@@ -100,7 +107,17 @@ async function DharnaContent({ params }: Props) {
 
 export default function DharnaPage(props: Props) {
   return (
-    <Suspense fallback={<div className="broadsheet-shell"><p className="btb-muted">Opening dharna…</p></div>}>
+    <Suspense
+      fallback={
+        <div className="lp-desk">
+          <main className="lp-page">
+            <p className="lp-italic-note" style={{ marginTop: 24 }}>
+              Opening dharna…
+            </p>
+          </main>
+        </div>
+      }
+    >
       <DharnaContent params={props.params} />
     </Suspense>
   );

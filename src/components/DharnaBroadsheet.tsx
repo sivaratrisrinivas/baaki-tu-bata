@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { DharnaStage } from "@/lib/dharna";
-import { DharnaScene } from "./DharnaScene";
+import { ATTIC_CAST, DharnaScene, type AtticCharacter } from "./DharnaScene";
 import { Logo } from "./Logo";
 
 export type BroadsheetNote = {
@@ -20,11 +20,7 @@ type FreshResponse = {
   fallbackLineId?: string;
 };
 
-const STAGE_LABELS: Record<DharnaStage, string> = {
-  1: "24h · Hurt",
-  2: "48h · Placards",
-  3: "72h · Full crowd",
-};
+const ROMAN = ["I", "II", "III", "IV", "V", "VI"];
 
 export function DharnaBroadsheet({
   roomId,
@@ -33,7 +29,6 @@ export function DharnaBroadsheet({
   part,
   initialStage,
   notes,
-  placards,
   availableCast,
   footerLink,
 }: {
@@ -43,7 +38,7 @@ export function DharnaBroadsheet({
   part: number;
   initialStage: DharnaStage;
   notes: BroadsheetNote[];
-  placards: string[];
+  placards?: string[];
   availableCast?: string[];
   ctaLabel?: string;
   ctaHref?: string;
@@ -51,8 +46,18 @@ export function DharnaBroadsheet({
   showWhatsApp?: boolean;
   footerLink?: { label: string; href: string };
 }) {
-  const [stage, setStage] = useState<DharnaStage>(initialStage);
-  const [quoteIdx, setQuoteIdx] = useState(0);
+  const unlockedCast = useMemo(() => {
+    const allowed = new Set(availableCast ?? ATTIC_CAST);
+    const list = ATTIC_CAST.filter((c) => allowed.has(c));
+    return list.length > 0 ? list : (["Cyclops"] as AtticCharacter[]);
+  }, [availableCast]);
+
+  // Default to Circe if unlocked on Part 4, otherwise first unlocked cast member
+  const defaultChar: AtticCharacter = unlockedCast.includes("Circe")
+    ? "Circe"
+    : unlockedCast[0];
+
+  const [selectedChar, setSelectedChar] = useState<AtticCharacter>(defaultChar);
   const [playing, setPlaying] = useState(false);
   const [freshLine, setFreshLine] = useState<{
     text: string;
@@ -64,13 +69,13 @@ export function DharnaBroadsheet({
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  const stageNotes = useMemo(() => {
-    const exact = notes.filter((n) => n.stage === stage);
-    return exact.length > 0 ? exact : notes;
-  }, [notes, stage]);
+  const activeNote = useMemo(() => {
+    const bySpeaker = notes.filter((n) => n.speaker === selectedChar);
+    const stageMatch = bySpeaker.find((n) => n.stage === initialStage);
+    return stageMatch ?? bySpeaker[0] ?? notes[0];
+  }, [notes, selectedChar, initialStage]);
 
-  const activeNote = stageNotes[quoteIdx % Math.max(1, stageNotes.length)] ?? notes[0];
-  const displaySpeaker = freshLine?.speaker ?? activeNote?.speaker ?? "Cyclops";
+  const displaySpeaker = freshLine?.speaker ?? activeNote?.speaker ?? selectedChar;
   const displayText = freshLine?.text ?? activeNote?.text ?? "";
 
   function stopAudio() {
@@ -114,7 +119,7 @@ export function DharnaBroadsheet({
       const qs = new URLSearchParams({
         text: freshLine.text,
         character: freshLine.speaker,
-        stage: String(stage),
+        stage: String(initialStage),
         part: String(part),
         lineId: freshLine.fallbackLineId,
       });
@@ -135,7 +140,7 @@ export function DharnaBroadsheet({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           roomId,
-          stage,
+          stage: initialStage,
           character: displaySpeaker,
           name: stalledName,
           part,
@@ -160,113 +165,108 @@ export function DharnaBroadsheet({
   const isTelugu = /[\u0C00-\u0C7F]/.test(displayText);
 
   return (
-    <div className="broadsheet-shell">
-      <header className="btb-topbar" style={{ borderBottomColor: "rgba(28,24,20,0.28)" }}>
-        <Link href="/" style={{ textDecoration: "none" }}>
-          <Logo compact />
-        </Link>
-        <span className="btb-badge">Odyssey Dharna · Part {part}</span>
-      </header>
+    <div className="lp-desk">
+      <div className="lp-page lp-page-dharna">
+        {/* ELEMENT 1: TUCKED-IN LETTERPRESS BOOKMARK */}
+        <header className="lp-bookmark">
+          <div className="lp-bookmark-head">
+            <Link href="/" style={{ textDecoration: "none" }}>
+              <Logo inverted />
+            </Link>
+            <span
+              className="lp-folio-num"
+              style={{ color: "var(--terracotta-light)" }}
+            >
+              Part {ROMAN[part - 1] ?? part} · Dharna
+            </span>
+          </div>
 
-      <div className="broadsheet-rule-double" />
-
-      <h1 className="broadsheet-masthead">
-        {stalledName}, the cast is on dharna.
-      </h1>
-
-      <p className="btb-muted" style={{ textAlign: "center", margin: "6px 0 0" }}>
-        {waitingName} is still waiting on Part {part}.
-      </p>
-
-      <DharnaScene stage={stage} availableCast={availableCast} />
-
-      <div className="broadsheet-placard-row">
-        {placards.slice(0, stage === 1 ? 2 : 4).map((p, i) => (
-          <span key={i} className="broadsheet-placard">
-            {p}
-          </span>
-        ))}
-      </div>
-
-      <div className="broadsheet-stage-tabs" role="tablist" aria-label="Dharna stage">
-        {([1, 2, 3] as DharnaStage[]).map((s) => (
-          <button
-            key={s}
-            type="button"
-            role="tab"
-            aria-selected={stage === s}
-            className={`broadsheet-tab ${stage === s ? "active" : ""}`}
-            onClick={() => {
+          <DharnaScene
+            activeCharacter={selectedChar}
+            availableCast={availableCast}
+            onSelect={(character) => {
               stopAudio();
-              setStage(s);
-              setQuoteIdx(0);
               setFreshLine(null);
+              setAudioError("");
+              setSelectedChar(character);
             }}
-          >
-            {STAGE_LABELS[s]}
-          </button>
-        ))}
-      </div>
+          />
+        </header>
 
-      <section className="btb-surface" style={{ display: "flex", flexDirection: "column", gap: 14, background: "#fbf6ea" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <strong className="serif" style={{ fontSize: "1.05rem" }}>
-            {displaySpeaker}
-          </strong>
-          {stageNotes.length > 1 && (
+        {/* ELEMENT 2 & 3: ONE EDITORIAL PROTEST QUOTE + ONE TACTILE PLAY CONTROL */}
+        <main
+          style={{
+            flex: 1,
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            gap: 24,
+            padding: "28px 0 18px",
+          }}
+        >
+          <section className="lp-enter" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <h1 className="lp-heading">
+                {stalledName}, the cast is on dharna.
+              </h1>
+              <p className="lp-italic-note">
+                {waitingName} is still waiting on Part {part}.
+              </p>
+            </div>
+
+            <hr className="lp-rule" />
+
+            <blockquote style={{ margin: 0, display: "flex", flexDirection: "column", gap: 10 }}>
+              <p
+                className={isTelugu ? "lp-prose telugu" : "lp-prose"}
+                style={{ margin: 0, fontSize: "1.26rem", lineHeight: 1.62 }}
+              >
+                &ldquo;{displayText}&rdquo;
+              </p>
+              <footer className="lp-italic-note">— {displaySpeaker}</footer>
+            </blockquote>
+          </section>
+
+          <section style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
             <button
               type="button"
-              className="btb-link-btn"
-              style={{ padding: 0 }}
-              onClick={() => {
-                stopAudio();
-                setFreshLine(null);
-                setQuoteIdx((i) => (i + 1) % stageNotes.length);
-              }}
+              className="lp-btn-vermilion"
+              onClick={togglePlay}
             >
-              Next character
+              {playing ? "Stop voice note" : `Play ${displaySpeaker}'s voice note`}
             </button>
-          )}
-        </div>
 
-        <p className={isTelugu ? "btb-prose telugu" : "btb-prose"} style={{ margin: 0 }}>
-          &ldquo;{displayText}&rdquo;
-        </p>
+            <button
+              type="button"
+              className="lp-link"
+              onClick={() => void requestFreshLine()}
+              disabled={freshLoading}
+            >
+              {freshLoading ? "Writing a fresh line…" : "Fresh line"}
+            </button>
 
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          <button
-            type="button"
-            className="btb-btn-primary"
-            style={{ flex: 1, minWidth: 160 }}
-            onClick={togglePlay}
+            {audioError && (
+              <p style={{ margin: 0, color: "var(--vermilion-deep)", fontSize: "0.86rem" }}>
+                {audioError}
+              </p>
+            )}
+          </section>
+        </main>
+
+        {footerLink && (
+          <footer
+            style={{
+              paddingTop: 14,
+              borderTop: "1px solid var(--rule)",
+              textAlign: "center",
+            }}
           >
-            {playing ? "Stop voice note" : `Play ${displaySpeaker}'s voice note`}
-          </button>
-          <button
-            type="button"
-            className="btb-btn-secondary"
-            style={{ width: "auto" }}
-            onClick={() => void requestFreshLine()}
-            disabled={freshLoading}
-          >
-            {freshLoading ? "Writing…" : "Fresh line"}
-          </button>
-        </div>
-
-        {audioError && (
-          <p style={{ margin: 0, color: "var(--vermilion-deep)", fontSize: "0.88rem" }}>
-            {audioError}
-          </p>
+            <Link href={footerLink.href} className="lp-link" style={{ fontSize: "0.84rem" }}>
+              {footerLink.label}
+            </Link>
+          </footer>
         )}
-      </section>
-
-      {footerLink && (
-        <div style={{ marginTop: 18, textAlign: "center" }}>
-          <Link href={footerLink.href} className="btb-link-btn">
-            {footerLink.label}
-          </Link>
-        </div>
-      )}
+      </div>
     </div>
   );
 }

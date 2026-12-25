@@ -29,25 +29,57 @@ type TryBridgeResponse = {
   error?: string;
 };
 
-const TELUGU_LINE =
-  "అరేయ్ విను! ఇరవై ఏళ్ళ తర్వాత ఇంటికొచ్చాడు. ఇంటి నిండా పెళ్ళికొడుకులే! అందర్నీ లేపేసి, మళ్ళీ రాజయ్యి కూర్చున్నాడు!";
+const PHRASES = [
+  {
+    te: "అరేయ్ విను! ఇరవై ఏళ్ళ తర్వాత ఇంటికొచ్చాడు.",
+    en: "Dude listen, he comes back after 20 years.",
+    threshold: 0.04,
+  },
+  {
+    te: "ఇంటి నిండా పెళ్ళికొడుకులే!",
+    en: "House is full of guys trying to marry his wife.",
+    threshold: 0.36,
+  },
+  {
+    te: "అందర్నీ లేపేసి, మళ్ళీ రాజయ్యి కూర్చున్నాడు!",
+    en: "He wiped them all out and sat right back down as king.",
+    threshold: 0.68,
+  },
+];
 
-const ENGLISH_LINE =
-  "Dude listen, he comes back after 20 years. House is full of guys trying to marry his wife. He wiped them all out and sat right back down as king.";
+function fmtTime(sec: number): string {
+  if (!Number.isFinite(sec) || sec < 0) return "0:00";
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+function verdictStampLabel(verdict: ChallengeResponse["verdict"]): string {
+  if (verdict === "honest_film") return "THE FILM CHANGED IT";
+  if (verdict === "honest_book") return "HONEST · IN THE BOOK";
+  if (verdict === "caught") return "CAUGHT · NOT IN THE BOOK";
+  return "YOU TWO DECIDE";
+}
 
 export function TrialClient() {
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  // Living Ink playback state
   const [audioMode, setAudioMode] = useState<"te" | "en">("te");
   const [playing, setPlaying] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [enDissolvedAll, setEnDissolvedAll] = useState(false);
 
-  // Step 2: Abaddham! challenge
+  // Stamp & Abaddham! challenge state
+  const [stamped, setStamped] = useState(false);
   const [recordingChallenge, setRecordingChallenge] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [challengeLoading, setChallengeLoading] = useState(false);
   const [challengeError, setChallengeError] = useState("");
   const [challengeResult, setChallengeResult] = useState<ChallengeResponse | null>(null);
 
-  // Step 4: Now you try (live voice bridge)
+  // "Now you try" live voice bridge leaf
+  const [showTryLeaf, setShowTryLeaf] = useState(false);
   const [consentGiven, setConsentGiven] = useState(false);
   const [recordingTry, setRecordingTry] = useState(false);
   const [tryLoading, setTryLoading] = useState(false);
@@ -68,13 +100,34 @@ export function TrialClient() {
     setPlaying(false);
   }
 
-  function playSrc(src: string) {
+  function playTrack(src: string, trackProgress = false, isEnglish = false) {
     stopAudio();
     const audio = new Audio(src);
     audioRef.current = audio;
     setPlaying(true);
+
+    if (trackProgress) {
+      setProgress(0);
+      setCurrentTime(0);
+      if (isEnglish) setEnDissolvedAll(false);
+
+      audio.onloadedmetadata = () => {
+        if (Number.isFinite(audio.duration)) setDuration(audio.duration);
+      };
+      audio.ontimeupdate = () => {
+        const d = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 8;
+        setDuration(d);
+        setCurrentTime(audio.currentTime);
+        setProgress(Math.min(1, audio.currentTime / d));
+      };
+    }
+
     audio.onended = () => {
       setPlaying(false);
+      if (trackProgress) {
+        setProgress(1);
+        if (isEnglish) setEnDissolvedAll(true);
+      }
       audioRef.current = null;
     };
     audio.onerror = () => {
@@ -93,9 +146,25 @@ export function TrialClient() {
     };
   }, [tryAudioUrl]);
 
-  function switchBridgeMode(mode: "te" | "en") {
-    setAudioMode(mode);
-    playSrc(mode === "en" ? "/audio/trial/part6-en-cloned.wav" : "/audio/trial/part6-te.mp3");
+  function handlePrimaryPlay() {
+    if (playing) {
+      stopAudio();
+      return;
+    }
+    setAudioMode("en");
+    playTrack("/audio/trial/part6-en-cloned.wav", true, true);
+  }
+
+  function handlePlayOriginalTelugu() {
+    setAudioMode("te");
+    setEnDissolvedAll(false);
+    playTrack("/audio/trial/part6-te.mp3", true, false);
+  }
+
+  function handleStampPress() {
+    stopAudio();
+    setStamped(true);
+    setChallengeError("");
   }
 
   async function toggleChallengeRecord() {
@@ -117,7 +186,7 @@ export function TrialClient() {
         setElapsedSec(Math.ceil((rec.elapsedMs() || 0) / 1000));
       }, 200);
     } catch {
-      setChallengeError("Microphone permission denied — or tap Sample challenge below.");
+      setChallengeError("Microphone permission denied — or tap Use sample challenge below.");
     }
   }
 
@@ -134,7 +203,7 @@ export function TrialClient() {
       const { playback, chunks } = await rec.stopWithPlayback(true);
       const fileBlob = playback?.blob ?? chunks[0]?.blob;
       if (!fileBlob || fileBlob.size === 0) {
-        setChallengeError("Nothing recorded — try again or tap Sample challenge.");
+        setChallengeError("Nothing recorded — try again or use the sample challenge.");
         return;
       }
       const form = new FormData();
@@ -146,7 +215,6 @@ export function TrialClient() {
         return;
       }
       setChallengeResult(data);
-      setStep(3);
     } catch {
       setChallengeError("Network error while checking challenge. Try again.");
     } finally {
@@ -170,7 +238,6 @@ export function TrialClient() {
         return;
       }
       setChallengeResult(data);
-      setStep(3);
     } catch {
       setChallengeError("Network error. Try again.");
     } finally {
@@ -228,309 +295,476 @@ export function TrialClient() {
       }
       setTryResult(data);
       if (data.audioBase64) {
-        const bin = Uint8Array.from(atob(data.audioBase64), (c) => c.charCodeAt(0));
-        const url = URL.createObjectURL(new Blob([bin], { type: data.audioMime || "audio/wav" }));
-        if (tryAudioUrl) URL.revokeObjectURL(tryAudioUrl);
-        setTryAudioUrl(url);
-        playSrc(url);
+        const binary = atob(data.audioBase64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        const blob = new Blob([bytes], { type: data.audioMime || "audio/wav" });
+        const url = URL.createObjectURL(blob);
+        setTryAudioUrl((prev) => {
+          if (prev) URL.revokeObjectURL(prev);
+          return url;
+        });
+        playTrack(url, false, false);
       }
     } catch {
-      setTryError("Network error while bridging. Try again.");
+      setTryError("Network error while bridging your voice. Try again.");
     } finally {
       setTryLoading(false);
     }
   }
 
   return (
-    <div className="btb-shell">
-      <header className="btb-topbar">
-        <Link href="/" style={{ textDecoration: "none" }}>
-          <Logo compact />
-        </Link>
-        <div className="btb-steps" aria-label={`Step ${step} of 4`}>
-          {[1, 2, 3, 4].map((n) => (
-            <span
-              key={n}
-              className={`btb-step-dot ${step === n ? "active" : step > n ? "done" : ""}`}
-            />
-          ))}
-        </div>
-      </header>
+    <div className="lp-desk">
+      <div className="lp-page">
+        <header className="lp-runhead">
+          <Link href="/" style={{ textDecoration: "none" }}>
+            <Logo />
+          </Link>
+          <span className="lp-folio-num">Part VI · Page 6</span>
+        </header>
 
-      <main
-        style={{
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-          gap: 22,
-          padding: "24px 0",
-        }}
-      >
-        {/* STEP 1: Hear Srinivas's Telugu telling -> one tap into English in his cloned voice */}
-        {step === 1 && (
-          <section className="btb-enter" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-            <h1 className="btb-heading">Srinivas just finished Part 6 in Telugu.</h1>
-
-            <div className="btb-surface" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-                <span className="btb-badge">Saved recording</span>
-                {audioMode === "en" && (
-                  <span className="btb-badge ai">AI voice, made from Srinivas&apos;s recording</span>
-                )}
-              </div>
-
-              <p
-                className={audioMode === "te" ? "btb-prose telugu" : "btb-prose"}
-                style={{ margin: 0, fontSize: "1.06rem" }}
-              >
-                {audioMode === "te" ? TELUGU_LINE : ENGLISH_LINE}
-              </p>
-
-              <div style={{ display: "flex", gap: 10 }}>
-                <button
-                  type="button"
-                  className={audioMode === "en" ? "btb-btn-primary" : "btb-btn-secondary"}
-                  style={{ flex: 1 }}
-                  onClick={() => switchBridgeMode("en")}
-                >
-                  {playing && audioMode === "en" ? "Playing in English…" : "Hear in English (his voice)"}
-                </button>
-              </div>
-
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <button
-                  type="button"
-                  className="btb-link-btn"
-                  onClick={() => switchBridgeMode("te")}
-                >
-                  {playing && audioMode === "te" ? "Playing Telugu…" : "Hear the original Telugu"}
-                </button>
-                {playing && (
-                  <button type="button" className="btb-link-btn" onClick={stopAudio}>
-                    Stop
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <button
-              type="button"
-              className="btb-btn-primary"
-              onClick={() => {
-                stopAudio();
-                setStep(2);
-              }}
-            >
-              Wait—something sounds wrong →
-            </button>
-          </section>
-        )}
-
-        {/* STEP 2: Big red Abaddham! button */}
-        {step === 2 && (
-          <section className="btb-enter" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-            <h1 className="btb-heading">In the film, he gives up the throne. Call it out!</h1>
-
-            <p className="btb-muted" style={{ margin: 0 }}>
-              Tap the button and say what&apos;s wrong (up to 15s). Real Sarvam speech + Prism matching runs live.
-            </p>
-
-            <button
-              type="button"
-              className={`abaddham-btn ${recordingChallenge ? "recording" : ""}`}
-              onClick={() => void toggleChallengeRecord()}
-              disabled={challengeLoading}
-            >
-              <span className="abaddham-te">
-                {recordingChallenge ? `Listening… ${elapsedSec}s` : "అబద్ధం!"}
-              </span>
-              <span className="abaddham-sub">
-                {recordingChallenge ? "Tap to stop and check" : "Lie! — tap to speak"}
-              </span>
-            </button>
-
-            <div style={{ textAlign: "center" }}>
-              <button
-                type="button"
-                className="btb-btn-secondary"
-                onClick={() => void runSampleChallenge()}
-                disabled={challengeLoading || recordingChallenge}
-              >
-                {challengeLoading ? "Checking against Book 24…" : "Use sample challenge (labelled sample)"}
-              </button>
-            </div>
-
-            {challengeError && (
-              <p style={{ margin: 0, color: "var(--vermilion-deep)", fontSize: "0.92rem", fontWeight: 500 }}>
-                {challengeError}
-              </p>
-            )}
-          </section>
-        )}
-
-        {/* STEP 3: Moment replays + Proof plays + Verdict card */}
-        {step === 3 && challengeResult && (
-          <section className="btb-enter" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            <div
-              className={`btb-verdict-card ${
-                challengeResult.verdict === "honest_film" || challengeResult.verdict === "honest_book"
-                  ? "honest"
-                  : challengeResult.verdict === "caught"
-                    ? "caught"
-                    : ""
-              }`}
-              style={{ display: "flex", flexDirection: "column", gap: 10 }}
-            >
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <span className="btb-badge">The Odyssey · Book 24</span>
-                {challengeResult.isSample && <span className="btb-badge">Sample challenge</span>}
-              </div>
-
-              <h1 className="btb-heading">{challengeResult.verdictText}</h1>
-
-              <p className="btb-muted" style={{ margin: 0 }}>
-                You said: &ldquo;{challengeResult.accusationText}&rdquo;
-              </p>
-            </div>
-
-            {challengeResult.proofCaption && (
-              <div className="btb-surface" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  <span className="btb-badge">Saved recording</span>
-                  <span className="btb-badge ai">AI voice, made from Srinivas&apos;s recording</span>
-                </div>
-                <p className="btb-prose" style={{ margin: 0, fontSize: "1rem" }}>
-                  &ldquo;{challengeResult.proofCaption}&rdquo;
+        <main
+          style={{
+            flex: 1,
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: showTryLeaf || challengeResult ? "flex-start" : "space-between",
+            gap: 24,
+            padding: "24px 0 18px",
+          }}
+        >
+          {/* PAGE 6 PROSE WITH LIVING INK DISSOLVE */}
+          {!showTryLeaf && (
+            <>
+              <section style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+                <p className="lp-italic-note">
+                  Srinivas tells Part VI from the book:
                 </p>
-                <div style={{ display: "flex", gap: 10 }}>
-                  <button
-                    type="button"
-                    className="btb-btn-secondary"
-                    onClick={() => playSrc(challengeResult.proofAudioUrl || "/audio/trial/part6-proof-en.wav")}
-                  >
-                    Play Srinivas&apos;s proof
-                  </button>
-                  <button
-                    type="button"
-                    className="btb-btn-secondary"
-                    onClick={() => playSrc("/audio/trial/part6-en-cloned.wav")}
-                  >
-                    Replay moment
-                  </button>
-                </div>
-              </div>
-            )}
 
-            <button
-              type="button"
-              className="btb-btn-primary"
-              onClick={() => {
-                stopAudio();
-                setStep(4);
-              }}
-            >
-              Now you try (15s live bridge) →
-            </button>
-          </section>
-        )}
-
-        {/* STEP 4: Now you try — live voice bridge + Start with a friend */}
-        {step === 4 && (
-          <section className="btb-enter" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-            <h1 className="btb-heading">Now hear yourself across languages.</h1>
-
-            {!consentGiven ? (
-              <div className="btb-surface" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                <p className="btb-muted" style={{ margin: 0 }}>
-                  Speak for ~15 seconds in any Indian language to hear yourself in English—or speak English to hear yourself in Telugu. Recordings go to Sarvam and are deleted straight afterwards.
-                </p>
-                <button
-                  type="button"
-                  className="btb-btn-primary"
-                  onClick={() => setConsentGiven(true)}
-                >
-                  OK, use my voice
-                </button>
-              </div>
-            ) : (
-              <div className="btb-surface" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
-                <button
-                  type="button"
-                  className={`btb-rec-key ${recordingTry ? "recording" : ""}`}
-                  onClick={() => void toggleTryBridgeRecord()}
-                  disabled={tryLoading}
-                  aria-label={recordingTry ? "Stop recording" : "Start 15 second recording"}
-                >
-                  {recordingTry ? (
-                    <span style={{ width: 24, height: 24, borderRadius: 6, background: "#fff8f2" }} />
-                  ) : (
-                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <rect x="9" y="2" width="6" height="12" rx="3" />
-                      <path d="M5 10a7 7 0 0 0 14 0" />
-                      <line x1="12" y1="17" x2="12" y2="21" />
-                    </svg>
+                <div className="lp-living-prose">
+                  {stamped && (
+                    <span className="lp-page-ink-mark" aria-hidden="true">
+                      అబద్ధం!
+                    </span>
                   )}
-                </button>
 
-                <p className="btb-muted tabular" style={{ margin: 0, textAlign: "center" }}>
-                  {tryLoading
-                    ? "Cloning your voice live on Sarvam…"
-                    : recordingTry
-                      ? `Recording… ${elapsedSec}s / 15s — tap to stop`
-                      : "Tap to speak (Telugu, Hindi, Tamil, Kannada, or English)"}
-                </p>
+                  {PHRASES.map((phrase, idx) => {
+                    const showEnglish =
+                      audioMode === "en" && (enDissolvedAll || progress >= phrase.threshold);
+                    return (
+                      <span key={idx} className="lp-phrase">
+                        <span
+                          className={`lp-phrase-layer lp-phrase-te ${
+                            showEnglish ? "dissolved" : "active"
+                          }`}
+                          aria-hidden={showEnglish}
+                        >
+                          {phrase.te}
+                        </span>
+                        <span
+                          className={`lp-phrase-layer lp-phrase-en ${
+                            showEnglish ? "active" : "dissolved"
+                          }`}
+                          aria-hidden={!showEnglish}
+                        >
+                          {phrase.en}
+                        </span>
+                      </span>
+                    );
+                  })}
+                </div>
 
-                {tryError && (
-                  <p style={{ margin: 0, color: "var(--vermilion-deep)", fontSize: "0.9rem", textAlign: "center" }}>
-                    {tryError}
-                  </p>
-                )}
+                {/* Hairline ink progress + time */}
+                <div style={{ display: "flex", flexDirection: "column", gap: 10, paddingTop: 4 }}>
+                  <div className="lp-ink-track" aria-hidden="true">
+                    <div
+                      className="lp-ink-fill"
+                      style={{ transform: `scaleX(${progress})` }}
+                    />
+                  </div>
 
-                {tryResult && (
-                  <div style={{ width: "100%", borderTop: "1px solid var(--rule)", paddingTop: 14, display: "flex", flexDirection: "column", gap: 10 }}>
-                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                      <span className="btb-badge ai">AI voice, made from your recording</span>
-                      <span className="btb-badge">Deleted right after</span>
-                    </div>
-                    <p
-                      className={tryResult.targetLanguage === "te-IN" ? "btb-prose telugu" : "btb-prose"}
-                      style={{ margin: 0 }}
+                  <div className="lp-play-row">
+                    <button
+                      type="button"
+                      className="lp-play-trigger"
+                      onClick={handlePrimaryPlay}
                     >
-                      {tryResult.translatedText}
-                    </p>
-                    {tryAudioUrl ? (
+                      <span className="lp-play-dot" aria-hidden="true">
+                        {playing && audioMode === "en" ? (
+                          <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor">
+                            <rect x="1.5" y="1" width="2.5" height="8" />
+                            <rect x="6" y="1" width="2.5" height="8" />
+                          </svg>
+                        ) : (
+                          <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor">
+                            <polygon points="2,1 9,5 2,9" />
+                          </svg>
+                        )}
+                      </span>
+                      <span>
+                        {playing && audioMode === "en"
+                          ? "Pause English voice"
+                          : "Listen in his English voice"}
+                      </span>
+                    </button>
+
+                    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                       <button
                         type="button"
-                        className="btb-btn-secondary"
-                        onClick={() => playSrc(tryAudioUrl)}
+                        className="lp-link"
+                        style={{ fontSize: "0.84rem" }}
+                        onClick={handlePlayOriginalTelugu}
                       >
-                        Play your bridged voice again
+                        {playing && audioMode === "te" ? "Playing Telugu…" : "Original Telugu"}
                       </button>
-                    ) : (
-                      <p className="btb-muted" style={{ margin: 0 }}>
-                        {tryResult.fallbackReason}
-                      </p>
+                      <span className="lp-colophon tabular" style={{ fontSize: "0.78rem" }}>
+                        {fmtTime(currentTime)}
+                        {duration > 0 ? ` / ${fmtTime(duration)}` : ""}
+                      </span>
+                    </div>
+                  </div>
+
+                  <p className="lp-colophon">
+                    Saved recording · AI voice, made from Srinivas&apos;s recording
+                  </p>
+                </div>
+              </section>
+
+              {/* WET RED-INK ABADDHAM! STAMP — IMMEDIATELY REACHABLE ON PAGE 6 */}
+              {!stamped && !challengeResult && (
+                <section
+                  style={{
+                    borderTop: "1px solid var(--rule)",
+                    paddingTop: 22,
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    gap: 10,
+                  }}
+                >
+                  <p className="lp-italic-note" style={{ textAlign: "center" }}>
+                    Wait — didn&apos;t the film end differently?
+                  </p>
+                  <div className="lp-stamp-wrap" style={{ width: "100%" }}>
+                    <button
+                      type="button"
+                      className="lp-stamp-btn"
+                      onClick={handleStampPress}
+                    >
+                      <span className="lp-stamp-te">అబద్ధం!</span>
+                      <span className="lp-stamp-sub">Stamp to call it out · Lie!</span>
+                    </button>
+                  </div>
+                </section>
+              )}
+
+              {/* STAMPED: 15s SPOKEN CHALLENGE LEAF */}
+              {stamped && !challengeResult && (
+                <section className="lp-proof-leaf">
+                  <h2 className="lp-heading">Call out what sounds wrong.</h2>
+                  <p className="lp-italic-note">
+                    Speak in English or Telugu — up to 15 seconds.
+                  </p>
+
+                  <div className="lp-stamp-wrap">
+                    <button
+                      type="button"
+                      className={`lp-stamp-btn ${recordingChallenge ? "recording" : ""}`}
+                      onClick={() => void toggleChallengeRecord()}
+                      disabled={challengeLoading}
+                    >
+                      <span className="lp-stamp-te tabular">
+                        {recordingChallenge ? `Listening… ${elapsedSec}s` : "అబద్ధం!"}
+                      </span>
+                      <span className="lp-stamp-sub">
+                        {challengeLoading
+                          ? "Matching against Book XXIV…"
+                          : recordingChallenge
+                            ? "Tap to send challenge"
+                            : "Tap to speak your challenge"}
+                      </span>
+                    </button>
+                  </div>
+
+                  <div style={{ display: "flex", justifyContent: "center" }}>
+                    <button
+                      type="button"
+                      className="lp-link"
+                      onClick={() => void runSampleChallenge()}
+                      disabled={challengeLoading || recordingChallenge}
+                    >
+                      Use sample challenge
+                    </button>
+                  </div>
+
+                  {challengeError && (
+                    <p
+                      style={{
+                        margin: 0,
+                        color: "var(--vermilion-deep)",
+                        fontSize: "0.88rem",
+                        textAlign: "center",
+                      }}
+                    >
+                      {challengeError}
+                    </p>
+                  )}
+                </section>
+              )}
+
+              {/* PROOF PEEL & VERDICT STAMP */}
+              {challengeResult && (
+                <section className="lp-proof-leaf">
+                  <span
+                    className={`lp-verdict-stamp ${
+                      challengeResult.verdict === "honest_film" ||
+                      challengeResult.verdict === "caught"
+                        ? "vermilion"
+                        : ""
+                    }`}
+                  >
+                    {verdictStampLabel(challengeResult.verdict)}
+                  </span>
+
+                  <h2 className="lp-heading">{challengeResult.verdictText}</h2>
+
+                  <p className="lp-italic-note">
+                    You asked: &ldquo;{challengeResult.accusationText}&rdquo;
+                  </p>
+
+                  {challengeResult.proofCaption && (
+                    <blockquote className="lp-proof-quote">
+                      &ldquo;{challengeResult.proofCaption}&rdquo;
+                      <footer
+                        className="lp-colophon"
+                        style={{ fontStyle: "normal", marginTop: 6 }}
+                      >
+                        Homer, The Odyssey · Book XXIV
+                      </footer>
+                    </blockquote>
+                  )}
+
+                  <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      className="lp-link"
+                      onClick={() =>
+                        playTrack("/audio/trial/part6-en-cloned.wav", false, false)
+                      }
+                    >
+                      Replay the moment
+                    </button>
+                    {challengeResult.proofAudioUrl && (
+                      <button
+                        type="button"
+                        className="lp-link"
+                        onClick={() =>
+                          playTrack(challengeResult.proofAudioUrl!, false, false)
+                        }
+                      >
+                        Hear proof line
+                      </button>
                     )}
                   </div>
-                )}
-              </div>
-            )}
 
-            {!showCreateRoom ? (
-              <button
-                type="button"
-                className="btb-btn-primary"
-                onClick={() => setShowCreateRoom(true)}
+                  <hr className="lp-rule" />
+
+                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                    <button
+                      type="button"
+                      className="lp-btn-vermilion"
+                      onClick={() => {
+                        stopAudio();
+                        setShowTryLeaf(true);
+                      }}
+                    >
+                      Now you try — 15s voice bridge
+                    </button>
+                    <button
+                      type="button"
+                      className="lp-link"
+                      onClick={() => {
+                        stopAudio();
+                        setShowTryLeaf(true);
+                        setShowCreateRoom(true);
+                      }}
+                    >
+                      Read half with a friend
+                    </button>
+                  </div>
+                </section>
+              )}
+            </>
+          )}
+
+          {/* NOW YOU TRY: 15s LIVE VOICE BRIDGE LEAF */}
+          {showTryLeaf && (
+            <section
+              className="lp-enter"
+              style={{ display: "flex", flexDirection: "column", gap: 20 }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "baseline",
+                }}
               >
-                Read half with a friend
-              </button>
-            ) : (
-              <RoomCreatorInline onClose={() => setShowCreateRoom(false)} />
-            )}
-          </section>
-        )}
-      </main>
+                <h1 className="lp-heading">Now you try.</h1>
+                <button
+                  type="button"
+                  className="lp-link"
+                  onClick={() => {
+                    stopAudio();
+                    setShowTryLeaf(false);
+                  }}
+                >
+                  Back to Page 6
+                </button>
+              </div>
+
+              <p className="lp-italic-note">
+                Speak for up to 15 seconds in Telugu or English. Hear yourself back in the other language, in your own voice.
+              </p>
+
+              {!consentGiven ? (
+                <div
+                  style={{
+                    borderTop: "1px solid var(--rule-strong)",
+                    paddingTop: 18,
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 14,
+                  }}
+                >
+                  <p className="lp-prose" style={{ margin: 0, fontSize: "1.02rem" }}>
+                    Your recording goes to Sarvam to bridge your voice, then gets deleted immediately. Nothing is saved.
+                  </p>
+                  <button
+                    type="button"
+                    className="lp-btn-vermilion"
+                    onClick={() => setConsentGiven(true)}
+                  >
+                    OK, use my voice
+                  </button>
+                </div>
+              ) : (
+                <div
+                  style={{
+                    borderTop: "1px solid var(--rule-strong)",
+                    paddingTop: 22,
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    gap: 14,
+                  }}
+                >
+                  <button
+                    type="button"
+                    className={`lp-rec-circle ${recordingTry ? "recording" : ""}`}
+                    onClick={() => void toggleTryBridgeRecord()}
+                    disabled={tryLoading}
+                    aria-label={recordingTry ? "Stop recording" : "Start recording"}
+                  >
+                    {recordingTry ? (
+                      <span
+                        style={{
+                          width: 22,
+                          height: 22,
+                          borderRadius: 3,
+                          background: "#FBF6EE",
+                        }}
+                      />
+                    ) : (
+                      <svg
+                        width="26"
+                        height="26"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                      >
+                        <rect x="9" y="2" width="6" height="12" rx="3" />
+                        <path d="M5 10a7 7 0 0 0 14 0" />
+                        <line x1="12" y1="17" x2="12" y2="21" />
+                      </svg>
+                    )}
+                  </button>
+
+                  <p className="lp-italic-note tabular" style={{ textAlign: "center" }}>
+                    {tryLoading
+                      ? "Translating & bridging your voice…"
+                      : recordingTry
+                        ? `Recording… ${elapsedSec}s — tap to stop`
+                        : "Tap to speak (Telugu or English · up to 15s)"}
+                  </p>
+
+                  {tryError && (
+                    <p
+                      style={{
+                        margin: 0,
+                        color: "var(--vermilion-deep)",
+                        fontSize: "0.88rem",
+                        textAlign: "center",
+                      }}
+                    >
+                      {tryError}
+                    </p>
+                  )}
+
+                  {tryResult && (
+                    <div
+                      className="lp-proof-leaf"
+                      style={{ width: "100%", marginTop: 8 }}
+                    >
+                      <p
+                        className={
+                          tryResult.targetLanguage === "te-IN"
+                            ? "lp-prose telugu"
+                            : "lp-prose"
+                        }
+                        style={{ margin: 0 }}
+                      >
+                        {tryResult.translatedText}
+                      </p>
+                      <p className="lp-colophon">
+                        AI voice, made from your recording · Deleted right after
+                      </p>
+                      {tryAudioUrl ? (
+                        <button
+                          type="button"
+                          className="lp-btn-ink"
+                          onClick={() => playTrack(tryAudioUrl, false, false)}
+                        >
+                          Play your bridged voice again
+                        </button>
+                      ) : (
+                        tryResult.fallbackReason && (
+                          <p className="lp-italic-note">{tryResult.fallbackReason}</p>
+                        )
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <hr className="lp-rule" />
+
+              {!showCreateRoom ? (
+                <button
+                  type="button"
+                  className="lp-btn-ink"
+                  onClick={() => setShowCreateRoom(true)}
+                >
+                  Read half with a friend
+                </button>
+              ) : (
+                <RoomCreatorInline onClose={() => setShowCreateRoom(false)} />
+              )}
+            </section>
+          )}
+        </main>
+      </div>
     </div>
   );
 }

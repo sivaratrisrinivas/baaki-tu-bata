@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getRoom, verifyRoomToken } from "@/lib/supabase";
 import { buildRoomClientState } from "@/lib/room-view";
 import { RoomClient } from "@/components/RoomClient";
+import { Logo } from "@/components/Logo";
 
 async function RoomContent({
   params,
@@ -20,25 +21,28 @@ async function RoomContent({
 
   if (!room || !me || !token) {
     return (
-      <div className="stage-frame">
-        <main className="stage-surface rag-paper book-surface">
-          <div className="book-spine" aria-hidden="true" />
-          <div className="book-edges" aria-hidden="true" />
-          <section className="book-page">
-            <header className="book-runhead">
-              <span>Baaki Tu Bata</span>
-              <span>Room</span>
-            </header>
-            <div className="book-rule" />
-            <div className="folio-center">
-              <h1 className="book-title" style={{ marginTop: 0 }}>
-                Link not valid.
-              </h1>
-              <Link className="solid-vermilion-btn" href="/">
-                Open Part 1
-              </Link>
-            </div>
-          </section>
+      <div className="lp-desk">
+        <main className="lp-page">
+          <header className="lp-runhead">
+            <Link href="/" style={{ textDecoration: "none" }}>
+              <Logo />
+            </Link>
+            <span className="lp-folio-num">Room</span>
+          </header>
+          <div
+            style={{
+              flex: 1,
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "center",
+              gap: 18,
+            }}
+          >
+            <h1 className="lp-heading">Link not valid.</h1>
+            <Link className="lp-btn-vermilion" href="/">
+              Open Part I
+            </Link>
+          </div>
         </main>
       </div>
     );
@@ -55,13 +59,11 @@ export default function RoomPage(props: {
   return (
     <Suspense
       fallback={
-        <div className="stage-frame">
-          <main className="stage-surface rag-paper book-surface">
-            <div className="book-spine" aria-hidden="true" />
-            <div className="book-edges" aria-hidden="true" />
-            <section className="book-page">
-              <p className="folio-note">Opening…</p>
-            </section>
+        <div className="lp-desk">
+          <main className="lp-page">
+            <p className="lp-italic-note" style={{ marginTop: 24 }}>
+              Opening the book…
+            </p>
           </main>
         </div>
       }

@@ -1,24 +1,25 @@
 @import "tailwindcss";
 
 :root {
-  --paper: #f6f1e7;
-  --paper-card: #fbf8f1;
-  --paper-deep: #eae1cf;
-  --ink: #1a1714;
-  --ink-soft: #4e473e;
-  --ink-faint: #756b5e;
-  --rule: rgba(26, 23, 20, 0.14);
-  --rule-strong: rgba(26, 23, 20, 0.28);
-  --vermilion: #c92a1f;
-  --vermilion-hover: #b12218;
-  --vermilion-deep: #8c1710;
-  --vermilion-tint: rgba(201, 42, 31, 0.08);
-  --olive: #2f5233;
-  --olive-tint: rgba(47, 82, 51, 0.09);
-  --amber: #8a5612;
+  --paper: #F5EFE4;
+  --paper-desk: #EAE2D3;
+  --paper-deep: #ECE4D5;
+  --ink: #181614;
+  --ink-soft: #5B554E;
+  --ink-faint: #8A8278;
+  --rule: rgba(24, 22, 20, 0.12);
+  --rule-strong: rgba(24, 22, 20, 0.22);
+
+  --vermilion: #B62E1F;
+  --vermilion-deep: #962216;
+  --vermilion-wash: rgba(182, 46, 31, 0.05);
+
+  --bookmark-bg: #1B1917;
+  --terracotta: #C85A32;
+  --terracotta-light: #E5A276;
+
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 *,
@@ -28,35 +29,26 @@
 }
 
 html {
-  -webkit-tap-highlight-color: transparent;
-  -webkit-text-size-adjust: 100%;
   background: var(--paper);
   color: var(--ink);
-  font-family: var(--font-jakarta), system-ui, -apple-system, sans-serif;
-  scroll-behavior: smooth;
+  font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 body {
   margin: 0;
-  min-height: 100svh;
+  min-height: 100dvh;
   background: var(--paper);
   color: var(--ink);
-  font-size: 16px;
-  line-height: 1.55;
-  -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+  caret-color: var(--vermilion);
 }
 
 ::selection {
-  background: rgba(201, 42, 31, 0.18);
-  color: var(--ink);
-}
-
-input,
-textarea,
-select {
-  font-size: 16px;
-  font-family: inherit;
+  background: rgba(182, 46, 31, 0.16);
   color: var(--ink);
 }
 
@@ -71,459 +63,729 @@ button,
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-  font-family: inherit;
+}
+
+input,
+textarea,
+select {
+  font-size: 16px;
 }
 
 :focus-visible {
   outline: 2px solid var(--vermilion);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
 .serif {
-  font-family: var(--font-literata), Georgia, serif;
+  font-family: var(--font-serif), Georgia, "Times New Roman", serif;
 }
 
 .telugu {
-  font-family: var(--font-telugu), var(--font-jakarta), sans-serif;
-  line-height: 1.78;
+  font-family: var(--font-telugu), var(--font-serif), serif;
 }
 
 .tabular {
   font-variant-numeric: tabular-nums;
 }
 
-/* Logo */
-.btb-logo {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  text-decoration: none;
-  color: var(--ink);
+/* =========================================================
+   THE LIVING PAPERBACK SURFACE
+   Full-bleed uncoated rag paper on mobile; centered folio
+   on a warm desk mat on desktop.
+   ========================================================= */
+
+.lp-desk {
+  min-height: 100dvh;
+  width: 100%;
+  background: var(--paper);
+  display: flex;
+  justify-content: center;
 }
 
-.btb-logo-wordmark {
-  font-family: var(--font-literata), Georgia, serif;
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-
-/* App Shell */
-.btb-shell {
-  min-height: 100svh;
+.lp-page {
+  position: relative;
   width: 100%;
   max-width: 560px;
-  margin: 0 auto;
-  padding: max(20px, env(safe-area-inset-top, 20px)) 20px max(28px, env(safe-area-inset-bottom, 28px));
+  min-height: 100dvh;
+  background-color: var(--paper);
+  background-image: linear-gradient(
+    90deg,
+    rgba(24, 22, 20, 0.032) 0%,
+    rgba(24, 22, 20, 0) 6%,
+    rgba(24, 22, 20, 0) 97%,
+    rgba(24, 22, 20, 0.018) 100%
+  );
+  box-shadow:
+    inset 10px 0 18px -12px rgba(24, 22, 20, 0.14),
+    inset 1px 0 0 rgba(24, 22, 20, 0.05);
   display: flex;
   flex-direction: column;
+  padding: max(20px, env(safe-area-inset-top, 20px)) 24px max(24px, env(safe-area-inset-bottom, 24px)) 28px;
 }
 
-.btb-topbar {
+@media (min-width: 768px) {
+  .lp-desk {
+    background: var(--paper-desk);
+    padding: 0 24px;
+  }
+
+  .lp-page {
+    box-shadow:
+      inset 12px 0 20px -12px rgba(24, 22, 20, 0.16),
+      inset 1px 0 0 rgba(24, 22, 20, 0.06),
+      0 24px 64px -28px rgba(24, 22, 20, 0.22),
+      0 0 0 1px rgba(24, 22, 20, 0.05);
+    padding: 28px 44px 32px 48px;
+  }
+}
+
+/* Running book header */
+.lp-runhead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.lp-runhead-cover {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--rule);
+  padding-bottom: 4px;
 }
 
-/* Typography */
-.btb-display {
-  font-family: var(--font-literata), Georgia, serif;
-  font-size: clamp(1.75rem, 6.2vw, 2.55rem);
-  font-weight: 600;
-  line-height: 1.18;
+.lp-folio-num {
+  font-family: var(--font-serif), Georgia, serif;
+  font-style: italic;
+  font-size: 0.94rem;
+  color: var(--ink-soft);
+  letter-spacing: 0.005em;
+}
+
+.lp-rule {
+  height: 1px;
+  width: 100%;
+  background: var(--rule);
+  border: 0;
+  margin: 0;
+}
+
+/* Typography roles */
+.lp-cover-title {
+  font-family: var(--font-serif), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(2.05rem, 7.6vw, 2.75rem);
+  line-height: 1.13;
   letter-spacing: -0.025em;
-  text-wrap: balance;
   color: var(--ink);
+  text-wrap: balance;
   margin: 0;
 }
 
-.btb-heading {
-  font-family: var(--font-literata), Georgia, serif;
-  font-size: clamp(1.35rem, 4.6vw, 1.75rem);
-  font-weight: 600;
-  line-height: 1.24;
+.lp-heading {
+  font-family: var(--font-serif), Georgia, serif;
+  font-weight: 500;
+  font-size: clamp(1.5rem, 5.2vw, 1.9rem);
+  line-height: 1.18;
   letter-spacing: -0.02em;
-  text-wrap: balance;
   color: var(--ink);
+  text-wrap: balance;
   margin: 0;
 }
 
-.btb-prose {
-  font-family: var(--font-literata), Georgia, serif;
-  font-size: 1.08rem;
-  line-height: 1.72;
-  max-width: 65ch;
-  text-wrap: pretty;
-  color: var(--ink);
+.lp-italic-note {
+  font-family: var(--font-serif), Georgia, serif;
+  font-style: italic;
+  font-size: 0.98rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+  margin: 0;
 }
 
-.btb-prose p {
+.lp-prose {
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 1.14rem;
+  line-height: 1.72;
+  color: var(--ink);
+  max-width: 60ch;
+  text-wrap: pretty;
+}
+
+.lp-prose p {
   margin: 0 0 1.05em;
 }
 
-.btb-prose p:last-child {
+.lp-prose p:last-child {
   margin-bottom: 0;
 }
 
-.btb-prose.telugu {
-  font-family: var(--font-telugu), sans-serif;
-  font-size: 1.08rem;
-  line-height: 1.85;
+.lp-prose.telugu {
+  font-family: var(--font-telugu), var(--font-serif), serif;
+  font-size: 1.14rem;
+  line-height: 1.82;
 }
 
-.btb-muted {
-  color: var(--ink-soft);
-  font-size: 0.94rem;
+.lp-colophon {
+  font-family: var(--font-sans), sans-serif;
+  font-size: 0.72rem;
   line-height: 1.5;
-  text-wrap: pretty;
+  color: var(--ink-faint);
+  margin: 0;
 }
 
-/* Buttons */
-.btb-btn-primary {
+/* Split typographic ornament on cover */
+.lp-split-ornament {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+}
+
+.lp-split-ornament-line {
+  flex: 1;
+  height: 1px;
+  background: var(--rule-strong);
+}
+
+/* Buttons — tactile letterpress ink, zero plastic chrome */
+.lp-btn-vermilion {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
   min-height: 52px;
   padding: 13px 22px;
-  border-radius: 12px;
-  border: 1px solid var(--vermilion-deep);
+  border: none;
+  border-radius: 3px;
   background: var(--vermilion);
-  color: #fff8f2;
-  font-size: 1rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  color: #FBF6EE;
+  font-family: var(--font-sans), sans-serif;
+  font-size: 0.98rem;
+  font-weight: 500;
+  letter-spacing: -0.005em;
   text-decoration: none;
   cursor: pointer;
-  transition: transform 140ms var(--ease-out), background-color 140ms ease, opacity 140ms ease;
+  transition: transform 140ms var(--ease-out), background-color 140ms ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .btb-btn-primary:hover:not(:disabled) {
-    background: var(--vermilion-hover);
+  .lp-btn-vermilion:hover:not(:disabled) {
+    background: var(--vermilion-deep);
   }
 }
 
-.btb-btn-primary:active:not(:disabled) {
+.lp-btn-vermilion:active:not(:disabled) {
   transform: scale(0.97);
+  background: var(--vermilion-deep);
 }
 
-.btb-btn-primary:disabled {
-  opacity: 0.55;
+.lp-btn-vermilion:disabled {
+  opacity: 0.52;
   cursor: not-allowed;
 }
 
-.btb-btn-secondary {
+.lp-btn-ink {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
   min-height: 48px;
   padding: 11px 18px;
-  border-radius: 12px;
   border: 1px solid var(--rule-strong);
-  background: var(--paper-card);
+  border-radius: 3px;
+  background: transparent;
   color: var(--ink);
-  font-size: 0.96rem;
-  font-weight: 600;
+  font-family: var(--font-sans), sans-serif;
+  font-size: 0.94rem;
+  font-weight: 500;
   text-decoration: none;
   cursor: pointer;
   transition: transform 140ms var(--ease-out), background-color 140ms ease, border-color 140ms ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .btb-btn-secondary:hover:not(:disabled) {
-    background: var(--paper-deep);
+  .lp-btn-ink:hover:not(:disabled) {
+    background: rgba(24, 22, 20, 0.04);
+    border-color: rgba(24, 22, 20, 0.36);
   }
 }
 
-.btb-btn-secondary:active:not(:disabled) {
+.lp-btn-ink:active:not(:disabled) {
   transform: scale(0.97);
 }
 
-.btb-btn-secondary:disabled {
+.lp-btn-ink:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-.btb-link-btn {
+.lp-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  background: none;
+  min-height: 40px;
+  padding: 4px 2px;
   border: none;
-  padding: 8px 4px;
+  background: transparent;
   color: var(--ink-soft);
-  font-size: 0.94rem;
+  font-family: var(--font-sans), sans-serif;
+  font-size: 0.9rem;
   font-weight: 500;
   text-decoration: underline;
+  text-decoration-color: rgba(24, 22, 20, 0.28);
   text-underline-offset: 4px;
-  text-decoration-color: var(--rule-strong);
+  text-decoration-thickness: 1px;
   cursor: pointer;
-  transition: color 140ms ease, transform 140ms var(--ease-out);
+  transition: color 140ms ease, text-decoration-color 140ms ease, transform 140ms var(--ease-out);
 }
 
-.btb-link-btn:active {
+@media (hover: hover) and (pointer: fine) {
+  .lp-link:hover:not(:disabled) {
+    color: var(--ink);
+    text-decoration-color: var(--ink);
+  }
+}
+
+.lp-link:active:not(:disabled) {
   transform: scale(0.97);
 }
 
-/* The Big Abaddham! Button */
-.abaddham-btn {
+.lp-link:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Underlined book-margin inputs (no boxed cards) */
+.lp-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 2px;
+  border: none;
+  border-bottom: 1px solid var(--rule-strong);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 1.08rem;
+  transition: border-color 140ms ease;
+}
+
+.lp-input::placeholder {
+  color: var(--ink-faint);
+  font-style: italic;
+}
+
+.lp-input:focus {
+  outline: none;
+  border-bottom-color: var(--vermilion);
+}
+
+/* =========================================================
+   LIVING INK DISSOLVE (Trial & Room Listening)
+   ========================================================= */
+
+.lp-living-prose {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lp-phrase {
+  position: relative;
+  display: grid;
+}
+
+.lp-phrase-layer {
+  grid-area: 1 / 1;
+  transition:
+    opacity 280ms var(--ease-out),
+    filter 280ms var(--ease-out),
+    transform 280ms var(--ease-out);
+}
+
+.lp-phrase-te {
+  font-family: var(--font-telugu), var(--font-serif), serif;
+  font-size: clamp(1.16rem, 4.4vw, 1.32rem);
+  line-height: 1.62;
+  color: var(--ink);
+}
+
+.lp-phrase-en {
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: clamp(1.16rem, 4.4vw, 1.34rem);
+  line-height: 1.42;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+.lp-phrase-layer.active {
+  opacity: 1;
+  filter: blur(0px);
+  transform: translateY(0);
+}
+
+.lp-phrase-layer.dissolved {
+  opacity: 0;
+  filter: blur(1.8px);
+  transform: translateY(-2px);
+  pointer-events: none;
+}
+
+/* Delicate 1px hairline ink progress rule */
+.lp-ink-track {
+  position: relative;
+  width: 100%;
+  height: 2px;
+  background: var(--rule);
+  overflow: hidden;
+}
+
+.lp-ink-fill {
+  height: 100%;
+  width: 100%;
+  background: var(--ink);
+  transform-origin: left center;
+  transition: transform 120ms linear;
+}
+
+/* Inline tactile play bar on the page */
+.lp-play-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.lp-play-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 14px 6px 8px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-sans), sans-serif;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: transform 140ms var(--ease-out), background-color 140ms ease, border-color 140ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lp-play-trigger:hover {
+    background: rgba(24, 22, 20, 0.04);
+    border-color: var(--ink);
+  }
+}
+
+.lp-play-trigger:active {
+  transform: scale(0.97);
+}
+
+.lp-play-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* =========================================================
+   THE WET VERMILION RUBBER STAMP ("అబద్ధం!")
+   ========================================================= */
+
+.lp-stamp-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 4px 0;
+}
+
+.lp-stamp-btn {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 4px;
   width: 100%;
-  min-height: 88px;
-  padding: 16px 20px;
-  border-radius: 18px;
-  border: 2px solid #7d120b;
-  background: linear-gradient(180deg, #dc3528 0%, #ba2117 100%);
-  color: #fff9f5;
+  max-width: 310px;
+  min-height: 82px;
+  padding: 14px 24px;
+  border: 2px solid var(--vermilion);
+  border-radius: 4px;
+  background: rgba(182, 46, 31, 0.035);
+  box-shadow:
+    inset 0 0 0 3px var(--paper),
+    inset 0 0 0 4.5px rgba(182, 46, 31, 0.68);
+  color: var(--vermilion);
+  transform: rotate(-1.5deg);
   cursor: pointer;
-  box-shadow: 0 10px 22px -8px rgba(165, 25, 16, 0.5);
-  transition: transform 140ms var(--ease-out), box-shadow 140ms var(--ease-out);
+  transition:
+    transform 120ms var(--ease-out),
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
 }
 
-.abaddham-btn:active:not(:disabled) {
-  transform: scale(0.97);
-  box-shadow: 0 4px 10px -4px rgba(165, 25, 16, 0.45);
+@media (hover: hover) and (pointer: fine) {
+  .lp-stamp-btn:hover:not(:disabled) {
+    background: rgba(182, 46, 31, 0.075);
+    border-color: var(--vermilion-deep);
+    color: var(--vermilion-deep);
+  }
 }
 
-.abaddham-btn.recording {
-  background: linear-gradient(180deg, #25201c 0%, #14110f 100%);
-  border-color: #14110f;
-  box-shadow: 0 0 0 4px rgba(201, 42, 31, 0.28);
+.lp-stamp-btn:active:not(:disabled) {
+  transform: rotate(-1.5deg) scale(0.95);
+  background: rgba(182, 46, 31, 0.12);
 }
 
-.abaddham-te {
-  font-family: var(--font-telugu), sans-serif;
-  font-size: 1.65rem;
-  font-weight: 700;
-  line-height: 1.25;
+.lp-stamp-btn.recording {
+  background: var(--vermilion);
+  color: #FBF6EE;
+  box-shadow:
+    inset 0 0 0 3px var(--vermilion),
+    inset 0 0 0 4.5px rgba(251, 246, 238, 0.55);
 }
 
-.abaddham-sub {
-  font-size: 0.85rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  opacity: 0.9;
-  margin-top: 2px;
-}
-
-/* Surfaces — single elevation, never nested */
-.btb-surface {
-  background: var(--paper-card);
-  border: 1px solid var(--rule);
-  border-radius: 16px;
-  padding: 20px;
-}
-
-.btb-verdict-card {
-  background: var(--paper-card);
-  border: 1.5px solid var(--ink);
-  border-radius: 16px;
-  padding: 22px 20px;
-}
-
-.btb-verdict-card.honest {
-  border-color: var(--olive);
-  background: #f4f8f3;
-}
-
-.btb-verdict-card.caught {
-  border-color: var(--vermilion);
-  background: #fdf4f3;
-}
-
-.btb-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  background: var(--paper-deep);
-  color: var(--ink-soft);
-}
-
-.btb-badge.ai {
-  background: var(--vermilion-tint);
-  color: var(--vermilion-deep);
-}
-
-/* Input */
-.btb-input {
-  width: 100%;
-  min-height: 48px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  border: 1px solid var(--rule-strong);
-  background: #fffdf9;
-  color: var(--ink);
-  font-size: 16px;
-  transition: border-color 140ms ease;
-}
-
-.btb-input:focus {
-  outline: none;
-  border-color: var(--vermilion);
-}
-
-/* Circular Tactile Record Key */
-.btb-rec-key {
-  width: 92px;
-  height: 92px;
-  border-radius: 999px;
-  border: 2px solid #8c1710;
-  background: radial-gradient(circle at 50% 30%, #e03b2e 0%, #c92a1f 60%, #a51e15 100%);
-  color: #fff8f2;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  box-shadow: 0 10px 24px -8px rgba(165, 30, 21, 0.55);
-  transition: transform 140ms var(--ease-out), box-shadow 140ms var(--ease-out);
-}
-
-.btb-rec-key:active:not(:disabled) {
-  transform: scale(0.95);
-}
-
-.btb-rec-key.recording {
-  background: #1a1714;
-  border-color: #1a1714;
-  box-shadow: 0 0 0 6px rgba(201, 42, 31, 0.22);
-}
-
-.btb-rec-key:disabled {
+.lp-stamp-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
 
-/* Stepper dots */
-.btb-steps {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.btb-step-dot {
-  width: 24px;
-  height: 4px;
-  border-radius: 999px;
-  background: var(--rule-strong);
-  transition: background-color 200ms var(--ease-out), width 200ms var(--ease-out);
-}
-
-.btb-step-dot.active {
-  width: 36px;
-  background: var(--vermilion);
-}
-
-.btb-step-dot.done {
-  background: var(--ink);
-}
-
-/* Dharna 1888 Broadsheet */
-.broadsheet-shell {
-  min-height: 100svh;
-  width: 100%;
-  max-width: 620px;
-  margin: 0 auto;
-  padding: max(20px, env(safe-area-inset-top, 20px)) 18px max(32px, env(safe-area-inset-bottom, 32px));
-  background: #f3ead8;
-  color: #1c1814;
-}
-
-.broadsheet-rule-double {
-  border-top: 3px double #1c1814;
-  border-bottom: 1px solid #1c1814;
-  height: 6px;
-  margin: 12px 0;
-}
-
-.broadsheet-masthead {
-  font-family: var(--font-literata), Georgia, serif;
-  font-size: clamp(1.75rem, 6vw, 2.4rem);
+.lp-stamp-te {
+  font-family: var(--font-telugu), var(--font-serif), serif;
+  font-size: 1.85rem;
   font-weight: 700;
-  letter-spacing: -0.02em;
   line-height: 1.1;
-  text-align: center;
-  margin: 6px 0;
+  letter-spacing: 0.01em;
 }
 
-.broadsheet-placard-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin: 14px 0;
-}
-
-.broadsheet-placard {
-  display: inline-block;
-  padding: 5px 10px;
-  border: 1.5px solid #1c1814;
-  background: #fbf6ea;
-  font-family: var(--font-literata), Georgia, serif;
-  font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
+.lp-stamp-sub {
+  font-family: var(--font-sans), sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
+  opacity: 0.88;
+}
+
+/* Translucent wet-ink mark left stamped onto the prose page */
+.lp-page-ink-mark {
+  position: absolute;
+  top: -34px;
+  right: 0px;
+  padding: 5px 12px;
+  border: 2px solid var(--vermilion);
+  border-radius: 3px;
+  box-shadow:
+    inset 0 0 0 2px var(--paper),
+    inset 0 0 0 3px rgba(182, 46, 31, 0.65);
+  color: var(--vermilion);
+  font-family: var(--font-telugu), var(--font-serif), serif;
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.1;
+  opacity: 0.22;
+  transform: rotate(-10deg);
+  pointer-events: none;
+  animation: lpStampHit 220ms var(--ease-out) both;
+}
+
+@keyframes lpStampHit {
+  from {
+    opacity: 0;
+    transform: rotate(-12deg) scale(1.18);
+  }
+  to {
+    opacity: 0.22;
+    transform: rotate(-10deg) scale(1);
+  }
+}
+
+/* Revealed Homer proof footnote leaf & Verdict stamp */
+.lp-proof-leaf {
+  border-top: 1px solid var(--rule-strong);
+  padding-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: lpLeafUnfold 240ms var(--ease-out) both;
+}
+
+.lp-proof-quote {
+  margin: 0;
+  padding-left: 16px;
+  border-left: 2px solid var(--vermilion);
+  font-family: var(--font-serif), Georgia, serif;
+  font-style: italic;
+  font-size: 1.14rem;
+  line-height: 1.56;
+  color: var(--ink);
+}
+
+.lp-verdict-stamp {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 6px 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: 2px;
+  font-family: var(--font-sans), sans-serif;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink);
   transform: rotate(-1deg);
 }
 
-.broadsheet-placard:nth-child(even) {
-  transform: rotate(1.2deg);
+.lp-verdict-stamp.vermilion {
+  border-color: var(--vermilion);
+  color: var(--vermilion);
+  background: var(--vermilion-wash);
 }
 
-.broadsheet-stage-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin: 14px 0;
-}
-
-.broadsheet-tab {
-  min-height: 44px;
-  padding: 8px 10px;
-  border: 1px solid rgba(28, 24, 20, 0.3);
-  border-radius: 10px;
-  background: #faf4e6;
-  color: #1c1814;
-  font-size: 0.88rem;
-  font-weight: 600;
+/* Circular tactile ink record button (Room telling & Trial voice bridge) */
+.lp-rec-circle {
+  width: 84px;
+  height: 84px;
+  border-radius: 999px;
+  border: none;
+  background: var(--vermilion);
+  color: #FBF6EE;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
   transition: transform 140ms var(--ease-out), background-color 140ms ease;
 }
 
-.broadsheet-tab.active {
-  background: #1c1814;
-  color: #faf4e6;
-  border-color: #1c1814;
+.lp-rec-circle:active:not(:disabled) {
+  transform: scale(0.95);
 }
 
-.broadsheet-tab:active {
-  transform: scale(0.97);
+.lp-rec-circle.recording {
+  background: var(--ink);
+  box-shadow: 0 0 0 8px rgba(182, 46, 31, 0.14);
 }
 
-/* Subtle entrance */
-.btb-enter {
-  animation: btbFadeUp 220ms var(--ease-out) both;
+.lp-rec-circle:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
-@keyframes btbFadeUp {
+/* =========================================================
+   SCREEN 4: TUCKED-IN LETTERPRESS BOOKMARK (ODYSSEY DHARNA)
+   ========================================================= */
+
+.lp-page-dharna {
+  padding-top: 0;
+}
+
+.lp-bookmark {
+  margin: 0 -24px 0 -28px;
+  padding: max(18px, env(safe-area-inset-top, 18px)) 20px 18px 24px;
+  background: var(--bookmark-bg);
+  color: var(--terracotta-light);
+  border-bottom: 2px solid var(--terracotta);
+  box-shadow: 0 14px 28px -18px rgba(24, 22, 20, 0.42);
+}
+
+@media (min-width: 768px) {
+  .lp-bookmark {
+    margin: 0 -44px 0 -48px;
+    padding: 22px 36px 20px 40px;
+  }
+}
+
+.lp-bookmark-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(229, 162, 118, 0.18);
+}
+
+.lp-frieze-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  padding-top: 14px;
+}
+
+.lp-frieze-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 2px 4px;
+  border: none;
+  background: transparent;
+  color: var(--terracotta-light);
+  cursor: pointer;
+  opacity: 0.52;
+  transition: opacity 180ms ease, transform 140ms var(--ease-out);
+}
+
+.lp-frieze-btn.active {
+  opacity: 1;
+}
+
+.lp-frieze-btn:disabled {
+  opacity: 0.24;
+  cursor: default;
+}
+
+.lp-frieze-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.lp-frieze-name {
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 0.8rem;
+  letter-spacing: 0.01em;
+  color: #F5EFE4;
+}
+
+.lp-frieze-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--terracotta-light);
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.lp-frieze-btn.active .lp-frieze-dot {
+  opacity: 1;
+}
+
+/* Subtle leaf unfold */
+.lp-enter {
+  animation: lpLeafUnfold 220ms var(--ease-out) both;
+}
+
+@keyframes lpLeafUnfold {
   from {
     opacity: 0;
-    transform: translateY(6px) scale(0.985);
+    transform: translateY(5px) scale(0.985);
   }
   to {
     opacity: 1;
@@ -532,7 +794,9 @@ button,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .btb-enter {
+  .lp-enter,
+  .lp-proof-leaf,
+  .lp-page-ink-mark {
     animation: none;
   }
   * {
