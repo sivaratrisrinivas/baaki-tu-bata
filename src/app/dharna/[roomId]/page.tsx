@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DharnaClient } from "@/components/DharnaClient";
+import { Logo } from "@/components/Logo";
 import { DHARNA_LINES, DHARNA_PLACARDS, fillFromPublic, fillLine, publicDharnaFromRoom } from "@/lib/dharna";
 import { getRoom } from "@/lib/supabase";
 
@@ -48,12 +49,21 @@ async function DharnaContent({ params }: Props) {
   if (!view) {
     return (
       <main className="home-shell">
+        <header className="mast">
+          <Logo />
+          <p className="tagline">One book, two friends, half each.</p>
+        </header>
         <section className="card-stage">
           <p className="part-label">Dharna</p>
           <h1 className="stage-heading">This dharna link is not valid.</h1>
-          <Link className="primary action-link" href="/">
-            Start a new reading
-          </Link>
+          <p className="stage-copy">
+            The link may be incomplete, or the room no longer exists.
+          </p>
+          <div className="action-stack">
+            <Link className="primary action-link" href="/">
+              Start a new reading
+            </Link>
+          </div>
         </section>
       </main>
     );

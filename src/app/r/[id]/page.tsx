@@ -16,7 +16,7 @@ async function RoomContent({
   const sp = await searchParams;
   const token = typeof sp.k === "string" ? sp.k : null;
 
-  const room = await getRoom(id);
+  const room = await getRoom(id).catch(() => null);
   const me = room ? verifyRoomToken(room, token) : null;
 
   if (!room || !me || !token) {

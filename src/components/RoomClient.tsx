@@ -220,7 +220,7 @@ export function RoomClient({
       setTellResult(null);
       setAdding(false);
     }
-    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setMicBlocked(true);
       setTellMessage("This browser cannot record audio here.");
       return;
@@ -248,6 +248,7 @@ export function RoomClient({
   async function finishRecording(append = adding && Boolean(transcriptRef.current)) {
     const recorder = recorderRef.current;
     if (!recorder) return;
+    const durationMs = recorder.elapsedMs();
     recorderRef.current = null;
     if (tickRef.current) {
       window.clearInterval(tickRef.current);
@@ -255,8 +256,8 @@ export function RoomClient({
     }
     setRecording(false);
     const { chunks, playback } = await recorder.stopWithPlayback();
-    if (chunks.length === 0) {
-      setTellMessage("No audio was captured. Tap to tell again.");
+    if (durationMs < 1500 || chunks.length === 0) {
+      setTellMessage("Didn't catch any voice — try speaking a bit closer for at least 2 seconds.");
       return;
     }
     await submitTelling(chunks, playback, append);

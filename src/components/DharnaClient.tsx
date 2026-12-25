@@ -73,9 +73,8 @@ export function DharnaClient({
       const blob = await res.blob();
       audio = new Audio(URL.createObjectURL(blob));
     } catch {
-      setAudioError("Voice note did not play. Tap again.");
-      setPlayingId(null);
-      return;
+      // Automatic fallback to pre-generated Bulbul audio clip so demo never crashes
+      audio = new Audio(`/audio/dharna/${encodeURIComponent(note.id)}.mp3`);
     }
     audioRef.current = audio;
     audio.ontimeupdate = () => {

@@ -162,6 +162,10 @@ export function HomeCreateRoom() {
           <button className="primary full" type="submit" disabled={busy}>
             {busy ? "Setting the table…" : "Start reading together"}
           </button>
+
+          <Link className="secondary action-link" href="/trial">
+            Try solo in 90 seconds
+          </Link>
         </form>
       </section>
 

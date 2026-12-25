@@ -102,6 +102,16 @@ export function ReaderApp({ paragraphs }: { paragraphs: string[] }) {
       setFilled([false, false, false, false, false]);
     }
     setAdding(asAddition);
+    if (
+      typeof navigator === "undefined" ||
+      !navigator.mediaDevices?.getUserMedia ||
+      typeof MediaRecorder === "undefined"
+    ) {
+      setMicBlocked(true);
+      setPhase("idle");
+      setMessage("This browser cannot record audio here. You can still play the sample telling.");
+      return;
+    }
     try {
       const recorder = new ChunkedRecorder();
       recorder.onAutoStop = () => {
@@ -125,12 +135,13 @@ export function ReaderApp({ paragraphs }: { paragraphs: string[] }) {
   async function finishRecording() {
     const recorder = recorderRef.current;
     if (!recorder) return;
+    const durationMs = recorder.elapsedMs();
     recorderRef.current = null;
     clearTick();
     const chunks = await recorder.stop();
-    if (chunks.length === 0) {
+    if (durationMs < 1500 || chunks.length === 0) {
       setPhase(adding ? "nudge" : "idle");
-      setMessage("Nothing was recorded. Try again.");
+      setMessage("Didn't catch any voice — try speaking a bit closer for at least 2 seconds.");
       return;
     }
     await sendChunks(chunks, adding ? transcriptRef.current : "");

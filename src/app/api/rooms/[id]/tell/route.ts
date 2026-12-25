@@ -46,7 +46,12 @@ export async function POST(
   const tokenRaw = form.get("token");
   const token = typeof tokenRaw === "string" ? tokenRaw : null;
 
-  const room = await getRoom(id);
+  let room = null;
+  try {
+    room = await getRoom(id);
+  } catch {
+    return jsonError("Could not reach the room store. Try again.", 503);
+  }
   if (!room) return jsonError("Room not found.", 404);
   const me = verifyRoomToken(room, token);
   if (!me) return jsonError("Invalid reader link.", 403);
@@ -87,6 +92,15 @@ export async function POST(
     });
 
     const existing = await listTellings(room.id, room.current_part);
+    if (outcome.empty) {
+      return NextResponse.json({
+        ...outcome,
+        finished: false,
+        nextPart: null,
+        attemptNumber: existing.length,
+        nudge: "Didn't catch any voice — try speaking a bit closer.",
+      });
+    }
     const attemptNumber = existing.length + 1;
 
     // Upload playback audio to private Supabase Storage unless this is the final part unlocking (finished deletes all audio).
