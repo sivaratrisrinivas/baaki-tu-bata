@@ -1,8 +1,14 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { DharnaClient } from "@/components/DharnaClient";
-import { DHARNA_LINES, DHARNA_PLACARDS, fillFromPublic, fillLine, publicDharnaFromRoom } from "@/lib/dharna";
+import { DharnaBroadsheet } from "@/components/DharnaBroadsheet";
+import {
+  DHARNA_PLACARDS,
+  fillFromPublic,
+  fillLine,
+  getLinesForPart,
+  publicDharnaFromRoom,
+} from "@/lib/dharna";
 import { getRoom } from "@/lib/supabase";
 
 type Props = { params: Promise<{ roomId: string }> };
@@ -16,10 +22,10 @@ async function loadView(roomId: string) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { roomId } = await params;
   const view = await loadView(roomId).catch(() => null);
-  const title = view ? view.stalledName + ", Part " + view.part + " is waiting" : "Dharna · Baaki Tu Bata";
+  const title = view ? `${view.stalledName}, Part ${view.part} is waiting` : "Odyssey Dharna · Baaki Tu Bata";
   const description = view
-    ? "The characters are on dharna outside " + view.stalledName + "'s phone. Baaki eppudu cheptav?"
-    : "One book. Half each.";
+    ? `The Odyssey characters are on dharna until ${view.stalledName} reads Part ${view.part}.`
+    : "One book, two friends, half each.";
   return {
     metadataBase: new URL("https://baaki-tu-bata.vercel.app"),
     title,
@@ -31,69 +37,70 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 async function DharnaContent({ params }: Props) {
   const { roomId } = await params;
-  const view = await loadView(roomId).catch(() => null);
 
+  // Support /dharna/demo for quick preview without a live room
+  if (roomId === "demo") {
+    const fill = { name: "Srinivas", part: "4", friend: "Ananya" };
+    const notes = getLinesForPart(4).map((l) => ({
+      id: l.id,
+      stage: l.stage,
+      speaker: l.speaker,
+      text: fillLine(l.text, fill),
+    }));
+    const placards = DHARNA_PLACARDS.map((p) => fillLine(p, fill));
+    return (
+      <DharnaBroadsheet
+        stalledName={fill.name}
+        waitingName={fill.friend}
+        part={4}
+        initialStage={2}
+        notes={notes}
+        placards={placards}
+        availableCast={["Cyclops", "Circe", "Argos"]}
+        footerLink={{ label: "Try the 90s demo", href: "/trial" }}
+      />
+    );
+  }
+
+  const view = await loadView(roomId).catch(() => null);
   if (!view) {
     return (
-      <div className="stage-frame">
-        <main className="stage-surface rag-paper book-surface">
-          <div className="book-spine" aria-hidden="true" />
-          <div className="book-edges" aria-hidden="true" />
-          <section className="book-page">
-            <header className="book-runhead">
-              <span>Baaki Tu Bata</span>
-              <span>Dharna</span>
-            </header>
-            <div className="book-rule" />
-            <div className="folio-center">
-              <h1 className="book-title" style={{ marginTop: 0 }}>
-                Link not valid.
-              </h1>
-              <Link className="solid-vermilion-btn" href="/">
-                Open Part 1
-              </Link>
-            </div>
-          </section>
-        </main>
+      <div className="btb-shell" style={{ justifyContent: "center", gap: 18 }}>
+        <h1 className="btb-heading">Room not found.</h1>
+        <Link href="/" className="btb-btn-primary">
+          Back home
+        </Link>
       </div>
     );
   }
 
   const fill = fillFromPublic(view);
-  const notes = DHARNA_LINES.map((line) => ({
-    id: line.id,
-    stage: line.stage,
-    speaker: line.speaker,
-    text: fillLine(line.text, fill),
+  const notes = getLinesForPart(view.part).map((l) => ({
+    id: l.id,
+    stage: l.stage,
+    speaker: l.speaker,
+    text: fillLine(l.text, fill),
   }));
-  const placards = DHARNA_PLACARDS.map((placard) => fillLine(placard, fill));
+  const placards = DHARNA_PLACARDS.map((p) => fillLine(p, fill));
 
   return (
-    <DharnaClient
+    <DharnaBroadsheet
       roomId={view.id}
       stalledName={view.stalledName}
       waitingName={view.waitingName}
       part={view.part}
       initialStage={view.stage}
-      stalledHours={view.stalledHours}
-      finished={view.finished}
       notes={notes}
       placards={placards}
+      availableCast={view.availableCast}
+      footerLink={{ label: "Start your own half-book", href: "/" }}
     />
   );
 }
 
 export default function DharnaPage(props: Props) {
   return (
-    <Suspense
-      fallback={
-        <div className="stage-frame">
-          <main className="stage-surface broadsheet-paper broadsheet-surface">
-            <p className="bs-kicker">Opening…</p>
-          </main>
-        </div>
-      }
-    >
+    <Suspense fallback={<div className="broadsheet-shell"><p className="btb-muted">Opening dharna…</p></div>}>
       <DharnaContent params={props.params} />
     </Suspense>
   );

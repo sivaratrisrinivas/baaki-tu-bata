@@ -1,12 +1,5 @@
-import { getSafePart } from "@/lib/book";
-import { HomeBookClient } from "@/components/HomeBookClient";
+import { HomeLanding } from "@/components/HomeLanding";
 
-export default function Home() {
-  const part1 = getSafePart(1);
-  return (
-    <HomeBookClient
-      partTitle={part1.title}
-      paragraphs={part1.paragraphs}
-    />
-  );
+export default function HomePage() {
+  return <HomeLanding />;
 }
